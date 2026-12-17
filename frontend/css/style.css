@@ -886,11 +886,13 @@ textarea{resize:vertical;min-height:120px;}
    FOOTER
 ========================================================= */
 .site-footer{background:var(--forest);color:rgba(255,255,255,.85);padding-top:70px;}
-.footer-inner{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:50px;padding-bottom:50px;}
+.footer-inner{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:50px;padding-bottom:50px;}
 .footer-brand p{color:rgba(255,255,255,.65);max-width:320px;margin-top:14px;}
 .footer-links h4{color:var(--white);font-family:var(--font-body);font-size:.85rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:16px;}
 .footer-links a{display:block;color:rgba(255,255,255,.7);margin-bottom:10px;transition:color var(--transition);}
 .footer-links a:hover{color:var(--orange);}
+.footer-portals a{display:flex;align-items:center;gap:8px;}
+.footer-portals a i{width:1em;font-size:.9em;opacity:.75;text-align:center;}
 .footer-bottom{border-top:1px solid rgba(255,255,255,.12);padding:22px 0;text-align:center;font-size:.82rem;color:rgba(255,255,255,.6);}
 
 .back-to-top{
@@ -906,6 +908,7 @@ textarea{resize:vertical;min-height:120px;}
    RESPONSIVE
 ========================================================= */
 @media(max-width:1080px){
+  .footer-inner{grid-template-columns:1fr 1fr;gap:40px 50px;}
   .feature-grid{grid-template-columns:repeat(2,1fr);}
   .menu-grid{grid-template-columns:repeat(3,1fr);}
   .order-grid{grid-template-columns:repeat(2,1fr);}

@@ -26,7 +26,8 @@ test("the footer link opens the portal and the dashboard stays unfinished", () =
   const root = path.join(__dirname, "..", "..", "frontend");
   const index = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const portal = fs.readFileSync(path.join(root, "portal.html"), "utf8");
-  assert.match(index, /<a href="admin.html">Staff<\/a>\s*<a href="portal.html">Customer Portal<\/a>/);
+  assert.match(index, /<h4>Portals<\/h4>\s*<a href="portal\.html"><i class="fa-solid fa-user" aria-hidden="true"><\/i> Customer Portal<\/a>\s*<a href="admin\.html"><i class="fa-solid fa-shield-halved" aria-hidden="true"><\/i> Staff Portal<\/a>/);
+  assert.equal(/<h4>Explore<\/h4>[\s\S]*?<h4>Order On<\/h4>/.exec(index)[0].includes("portal.html"), false);
   assert.match(portal, /id="homeCard" hidden/);
   assert.match(portal, /id="loginCard"/);
   assert.equal(portal.includes("Pay Now"), false);
