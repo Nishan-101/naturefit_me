@@ -46,10 +46,17 @@ test("customer portal tables are not created during normal server startup", () =
   assert.equal(server.includes("portalSchema"), false);
   assert.equal(schema.includes("pool"), false);
   const previous = process.env.ENABLE_CUSTOMER_PORTAL;
+  const previousNode = process.env.NODE_ENV;
+  process.env.NODE_ENV = "test";
   delete process.env.ENABLE_CUSTOMER_PORTAL;
+  assert.equal(portalEnabled(), false);
+  process.env.NODE_ENV = "production";
+  assert.equal(portalEnabled(), true);
+  process.env.ENABLE_CUSTOMER_PORTAL = "false";
   assert.equal(portalEnabled(), false);
   process.env.ENABLE_CUSTOMER_PORTAL = "true";
   assert.equal(portalEnabled(), true);
+  process.env.NODE_ENV = previousNode;
   if (previous === undefined) delete process.env.ENABLE_CUSTOMER_PORTAL;
   else process.env.ENABLE_CUSTOMER_PORTAL = previous;
 });

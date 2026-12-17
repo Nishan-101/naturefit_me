@@ -34,4 +34,16 @@ function assertProductionSecrets(env = process.env) {
   }
 }
 
-module.exports = { assertProductionSecrets, blocked };
+function configurationStatus(env = process.env) {
+  const password = String(env.ADMIN_PASSWORD || "");
+  const portal = env.ENABLE_CUSTOMER_PORTAL;
+  return {
+    nodeEnv: env.NODE_ENV || "",
+    appEnv: env.APP_ENV ? "set" : "missing",
+    staffPassword: !password ? "missing" : password.length < 10 ? "shorter-than-10" : "configured",
+    customerPortal: portal === "true" ? "on" : portal ? "not-true" : "missing",
+    database: /clever-cloud\.com/i.test(env.DB_HOST || "") ? "hosted" : env.DB_HOST ? "other" : "missing",
+  };
+}
+
+module.exports = { assertProductionSecrets, blocked, configurationStatus };

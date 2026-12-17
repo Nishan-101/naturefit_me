@@ -10,8 +10,10 @@ function hashToken(token) {
   return crypto.createHash("sha256").update(String(token || "")).digest("hex");
 }
 
-function portalEnabled() {
-  return process.env.ENABLE_CUSTOMER_PORTAL === "true";
+function portalEnabled(env = process.env) {
+  if (env.ENABLE_CUSTOMER_PORTAL === "true") return true;
+  if (env.ENABLE_CUSTOMER_PORTAL === "false") return false;
+  return env.NODE_ENV === "production";
 }
 
 function siteBase(req) {

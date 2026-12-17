@@ -5,7 +5,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 
 const { assertDatabaseTarget } = require("./lib/localGuard");
-const { assertProductionSecrets } = require("./lib/productionGuard");
+const { assertProductionSecrets, configurationStatus } = require("./lib/productionGuard");
 const { httpError } = require("./config/session");
 const { initDatabase, testConnection } = require("./config/db");
 const { verifyMailer } = require("./config/mailer");
@@ -89,7 +89,14 @@ app.use(
 
 /* ---------------- Routes ---------------- */
 app.get("/api/health", (req, res) => {
-  res.json({ success: true, status: "ok", timestamp: new Date().toISOString() });
+  res.json({
+    success: true,
+    status: "ok",
+    timestamp: new Date().toISOString(),
+    release: String(process.env.RENDER_GIT_COMMIT || "").slice(0, 7),
+    service: process.env.RENDER_SERVICE_NAME || "",
+    ...configurationStatus(),
+  });
 });
 
 app.use("/api/contact", contactRoutes);
