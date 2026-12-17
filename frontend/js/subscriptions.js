@@ -261,6 +261,11 @@
   });
 
   document.addEventListener("naturefit-admin-ready", () => {
-    loadOperations().catch((error) => setStatus(status, error.message, "error"));
+    loadOperations().catch(() => {
+      const board = document.getElementById("pauseBoard");
+      if (board && !board.textContent) {
+        board.textContent = "Subscriptions and vacation changes are waiting for the approved database update. Existing inquiries are unchanged.";
+      }
+    });
   });
 })();

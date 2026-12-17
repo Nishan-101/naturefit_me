@@ -1,4 +1,7 @@
+const { rememberMissingTable } = require("./missingTable");
+
 const memoryBuckets = new Map();
+const tableState = { tableMissing: false };
 
 function useMemory() {
   return process.env.RATE_LIMIT_STORE === "memory" || process.env.NODE_ENV === "test";
@@ -42,11 +45,17 @@ async function incrementMysql(bucket, windowMs) {
   }
 }
 
+function incrementOrRemember(bucket, windowMs, readMysql, state = tableState) {
+  return rememberMissingTable(state, readMysql, () => incrementMemory(bucket, windowMs));
+}
+
 function limit({ name, windowMs, max, message }) {
   return async function rateLimit(req, res, next) {
     try {
       const bucket = `${name}:${req.ip || "local"}`;
-      const hits = useMemory() ? incrementMemory(bucket, windowMs) : await incrementMysql(bucket, windowMs);
+      const hits = useMemory()
+        ? incrementMemory(bucket, windowMs)
+        : await incrementOrRemember(bucket, windowMs, () => incrementMysql(bucket, windowMs));
       if (hits > max) {
         res.status(429).json(message);
         return;
@@ -58,4 +67,4 @@ function limit({ name, windowMs, max, message }) {
   };
 }
 
-module.exports = { limit };
+module.exports = { limit, incrementOrRemember };

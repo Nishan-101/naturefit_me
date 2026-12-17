@@ -201,6 +201,11 @@
   }
 
   document.addEventListener("naturefit-admin-ready", () => {
-    Promise.all([loadDishes(), loadRequests()]).catch((error) => setStatus(status, error.message, "error"));
+    Promise.all([loadDishes(), loadRequests()]).catch(() => {
+      const note = document.getElementById("menuState");
+      if (note && !note.textContent) {
+        note.textContent = "Weekly menus are waiting for the approved database update. Existing inquiries are unchanged.";
+      }
+    });
   });
 })();

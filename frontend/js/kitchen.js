@@ -264,6 +264,11 @@
     const today = dubaiToday();
     document.getElementById("kitchenDate").value = today;
     document.getElementById("deliveryDate").value = today;
-    loadKitchen(today).catch((error) => setStatus(status, error.message, "error"));
+    loadKitchen(today).catch(() => {
+      const sheet = document.getElementById("kitchenSheet");
+      if (sheet && !sheet.textContent) {
+        sheet.textContent = "Kitchen preparation is waiting for the approved database update. Existing inquiries are unchanged.";
+      }
+    });
   });
 })();

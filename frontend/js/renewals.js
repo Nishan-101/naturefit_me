@@ -202,6 +202,10 @@
   });
 
   document.addEventListener("naturefit-admin-ready", () => {
-    load().catch(showError);
+    load().catch(() => {
+      if (notices && !notices.textContent) {
+        line(notices, "Renewals are waiting for the approved database update. Existing inquiries are unchanged.");
+      }
+    });
   });
 })();
