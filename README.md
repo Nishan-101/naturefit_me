@@ -125,7 +125,9 @@ Before a production release, set `ENABLE_CUSTOMER_PORTAL` only after the portal 
 - Login and write routes use persistent rate limits.
 - SQL uses bound parameters.
 - Customer pages insert assistant and portal text as text, not HTML.
-- An allergy-related meal request, and a delivery marked ready or confirmed while an allergy request is open, stay blocked until staff send `confirmAllergenReview`.
+- `npm start` opens a hosted database only when `NODE_ENV` is `production`. Use `npm run local` on this computer.
+- An allergy-related meal request stays blocked until staff review it. Common allergen words, including fish, milk, wheat, shrimp, mustard, and celiac, count. A published dish whose allergen label matches the customer's recorded allergies also stays blocked until staff send `confirmAllergenReview`.
+- Saving a new customer password signs out older customer sessions.
 - The assistant cannot activate a plan, change an address, deduct a meal, or confirm a payment.
 
 ## Known limitations

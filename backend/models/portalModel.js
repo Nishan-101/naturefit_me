@@ -15,7 +15,7 @@ async function bumpSession(customerId) {
 async function savePassword(customerId, passwordHash) {
   await pool.execute(
     `INSERT INTO customer_auth (customer_id, password_hash) VALUES (?, ?)
-     ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash)`,
+     ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), session_version = session_version + 1`,
     [customerId, passwordHash]
   );
 }

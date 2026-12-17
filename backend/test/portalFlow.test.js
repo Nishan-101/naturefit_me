@@ -72,6 +72,21 @@ test("fictional customers can activate, reset, and stay isolated from staff", as
     const setupCookie = cookieFrom(saved.headers);
     const me = await send(server, "GET", "/api/portal/me", { cookie: setupCookie });
     assert.equal(me.status, 200);
+    const reset = await send(server, "POST", "/api/portal/password-reset", {
+      body: { countryCode: "971", nationalNumber: "501112233" },
+    });
+    assert.equal(reset.status, 200);
+    const resetToken = tokenFrom(store.emails[store.emails.length - 1].link);
+    const replacedPassword = `reset-${customerPassword}`;
+    const rotated = await send(server, "POST", "/api/portal/password", {
+      body: { token: resetToken, password: replacedPassword },
+    });
+    assert.equal(rotated.status, 200);
+    const afterReset = await send(server, "GET", "/api/portal/me", { cookie: setupCookie });
+    assert.equal(afterReset.status, 401);
+    const rotatedCookie = cookieFrom(rotated.headers);
+    const rotatedMe = await send(server, "GET", "/api/portal/me", { cookie: rotatedCookie });
+    assert.equal(rotatedMe.status, 200);
     assert.equal(me.json.customer.fullName, "Lina Farouk");
     assert.equal(me.json.customer.email, LINA.email);
     assert.equal(me.json.customer.id, LINA.id);
@@ -87,7 +102,7 @@ test("fictional customers can activate, reset, and stay isolated from staff", as
     assert.equal(invalid.status, 401);
 
     const valid = await send(server, "POST", "/api/portal/login", {
-      body: { countryCode: "971", nationalNumber: "0501112233", password: customerPassword },
+      body: { countryCode: "971", nationalNumber: "0501112233", password: replacedPassword },
     });
     assert.equal(valid.status, 200);
     const customerCookie = cookieFrom(valid.headers);
@@ -119,7 +134,7 @@ test("fictional customers can activate, reset, and stay isolated from staff", as
 
     process.env.ENABLE_CUSTOMER_PORTAL = "false";
     const switchedOff = await send(server, "POST", "/api/portal/login", {
-      body: { countryCode: "971", nationalNumber: "0501112233", password: customerPassword },
+      body: { countryCode: "971", nationalNumber: "0501112233", password: replacedPassword },
     });
     assert.equal(switchedOff.status, 503);
     process.env.ENABLE_CUSTOMER_PORTAL = "true";

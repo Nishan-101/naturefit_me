@@ -1,4 +1,4 @@
-const { SLOTS, MENU_PLANS } = require("./menuRules");
+const { SLOTS, MENU_PLANS, needsAllergenReview } = require("./menuRules");
 
 const PREP_STATUSES = ["scheduled", "preparing", "ready", "out"];
 const STATUS_LABELS = {
@@ -84,7 +84,11 @@ function buildKitchenSheet({ date, rows, assignments, requests }) {
       note: row.delivery.note || "",
       slots,
       dietNotes: recordedAllergy(row),
-      unresolvedAllergy: dayRequests.some((item) => item.status === "pending" && item.mentionsAllergy),
+      unresolvedAllergy: needsAllergenReview({
+        requests: dayRequests,
+        recorded: recordedAllergy(row).join(" "),
+        dishLabels: slots.map((slot) => slot.allergens),
+      }),
     });
   });
 
@@ -190,9 +194,17 @@ function buildDeliveryList({ date, area, status, rows, assignments, history, req
     const events = (history || []).filter(
       (item) => Number(item.subscriptionId) === Number(row.subscriptionId) && Number(item.detail && item.detail.deliveryId) === Number(row.delivery.id)
     );
-    const unresolvedAllergy = (requests || []).some(
-      (item) => Number(item.customerId) === Number(row.customerId) && item.serviceDate === date && item.status === "pending" && item.mentionsAllergy
+    const dayRequests = (requests || []).filter(
+      (item) => Number(item.customerId) === Number(row.customerId) && item.serviceDate === date
     );
+    const unresolvedAllergy = needsAllergenReview({
+      requests: dayRequests,
+      recorded: recordedAllergy(row).join(" "),
+      dishLabels: slots.map((slot) => {
+        const chosen = chosenDish(row, SLOTS.find((item) => item.label === slot.slot)?.id, assignments);
+        return chosen.assignment && chosen.assignment.dish ? chosen.assignment.dish.allergens || "" : "";
+      }),
+    });
     deliveries.push({
       subscriptionId: row.subscriptionId,
       deliveryId: row.delivery.id,

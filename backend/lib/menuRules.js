@@ -65,8 +65,47 @@ function imagePath(value) {
   return text;
 }
 
+const ALLERGEN_TERMS = [
+  ["gluten", /gluten|celiac|coeliac/i],
+  ["wheat", /\bwheat\b/i],
+  ["dairy", /dairy|lactose|casein|\bwhey\b|\bmilk\b/i],
+  ["egg", /\beggs?\b/i],
+  ["peanut", /peanut/i],
+  ["nut", /\b(?:tree nuts|nuts?|almonds?|cashews?|pistachios?|pecans?|macadamia|walnuts?|hazelnuts?)\b/i],
+  ["fish", /\bfish\b/i],
+  ["shellfish", /shellfish|crustacean|\bshrimp\b|\bprawns?\b/i],
+  ["soy", /\bsoy(?:a)?\b/i],
+  ["sesame", /sesame/i],
+  ["mustard", /\bmustard\b/i],
+  ["lupin", /\blupin\b/i],
+  ["sulphite", /sulphites?|sulfites?/i],
+];
+
+function allergenTerms(text) {
+  const value = String(text || "");
+  return ALLERGEN_TERMS.filter(([, pattern]) => pattern.test(value)).map(([name]) => name);
+}
+
 function mentionsAllergy(note) {
-  return /allerg|gluten|nut|dairy|lactose|shellfish|peanut|sesame|soy|\begg/i.test(String(note || ""));
+  return allergenTerms(note).length > 0 || /allerg/i.test(String(note || ""));
+}
+
+function sameAllergen(left, right) {
+  if (left === right) return true;
+  const grain = new Set(["gluten", "wheat"]);
+  return grain.has(left) && grain.has(right);
+}
+
+function allergenConflict(recorded, dishLabel) {
+  const left = allergenTerms(recorded);
+  const right = allergenTerms(dishLabel);
+  return left.some((term) => right.some((other) => sameAllergen(term, other)));
+}
+
+function needsAllergenReview({ requests, recorded, dishLabels }) {
+  const pending = (requests || []).some((item) => item.status === "pending" && item.mentionsAllergy);
+  if (pending) return true;
+  return (dishLabels || []).some((label) => allergenConflict(recorded, label));
 }
 
 function buildCustomerWeek({ weekStart, subscription, deliveries, pause, assignments }) {
@@ -116,5 +155,7 @@ module.exports = {
   nutritionFrom,
   imagePath,
   mentionsAllergy,
+  allergenConflict,
+  needsAllergenReview,
   buildCustomerWeek,
 };

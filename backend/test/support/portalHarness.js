@@ -37,7 +37,7 @@ portal.savePassword = async (id, passwordHash) => {
   store.auth.set(Number(id), {
     customer_id: Number(id),
     password_hash: passwordHash,
-    session_version: current ? current.session_version : 1,
+    session_version: current ? current.session_version + 1 : 1,
   });
 };
 portal.bumpSession = async (id) => {

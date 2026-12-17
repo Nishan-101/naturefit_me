@@ -183,6 +183,19 @@ async function insertRequest(row) {
   return result.insertId;
 }
 
+async function listAllergenLabels(customerId, serviceDate) {
+  const [rows] = await pool.execute(
+    `SELECT d.allergens, d.allergen_note
+     FROM menu_assignments a
+     JOIN menu_dishes d ON d.id = a.dish_id
+     JOIN weekly_menus w ON w.id = a.menu_id AND w.status = 'published'
+     JOIN meal_subscriptions s ON s.customer_id = ? AND s.status = 'active' AND s.plan_code = a.plan_code
+     WHERE a.service_date = ? AND (a.customer_id = ? OR a.customer_id = 0)`,
+    [customerId, serviceDate, customerId]
+  );
+  return rows.map((row) => [row.allergens, row.allergen_note].filter(Boolean).join(" ")).filter(Boolean);
+}
+
 async function listRequestsForDate(serviceDate) {
   const [rows] = await pool.execute(
     `SELECT r.id, r.customer_id, r.subscription_id, DATE_FORMAT(r.service_date, '%Y-%m-%d') AS service_date,
@@ -271,6 +284,7 @@ module.exports = {
   listPublishedWeeks,
   insertRequest,
   listRequests,
+  listAllergenLabels,
   listRequestsForDate,
   reviewRequest,
   getRequest,

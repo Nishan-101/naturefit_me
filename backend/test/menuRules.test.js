@@ -58,6 +58,18 @@ test("unavailable nutrition is not filled in", () => {
 });
 
 test("an allergy note is recognised and not treated as an ordinary preference", () => {
+  const { allergenConflict, needsAllergenReview } = require("../lib/menuRules");
   assert.equal(mentionsAllergy("Please avoid gluten"), true);
+  assert.equal(mentionsAllergy("no fish"), true);
+  assert.equal(mentionsAllergy("no milk"), true);
+  assert.equal(mentionsAllergy("no wheat"), true);
+  assert.equal(mentionsAllergy("shrimp"), true);
+  assert.equal(mentionsAllergy("mustard"), true);
+  assert.equal(mentionsAllergy("celiac"), true);
   assert.equal(mentionsAllergy("I would like the salmon bowl"), false);
+  assert.equal(allergenConflict("Fish", "Contains fish"), true);
+  assert.equal(allergenConflict("Gluten / wheat", "Fish"), false);
+  assert.equal(allergenConflict("Gluten", "wheat flour"), true);
+  assert.equal(needsAllergenReview({ requests: [], recorded: "Fish", dishLabels: ["Fish"] }), true);
+  assert.equal(needsAllergenReview({ requests: [], recorded: "No known food allergies", dishLabels: ["Fish"] }), false);
 });

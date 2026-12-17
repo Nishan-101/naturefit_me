@@ -4,7 +4,7 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 
-const { assertLocalDatabase } = require("./lib/localGuard");
+const { assertDatabaseTarget } = require("./lib/localGuard");
 const { assertProductionSecrets } = require("./lib/productionGuard");
 const { httpError } = require("./config/session");
 const { initDatabase, testConnection } = require("./config/db");
@@ -15,11 +15,25 @@ const adminRoutes = require("./routes/adminRoutes");
 const portalRoutes = require("./routes/portalRoutes");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 const { setAllergyLookup } = require("./lib/allergyGate");
+const { needsAllergenReview } = require("./lib/menuRules");
 const menuStore = require("./models/menuStore");
+const customers = require("./models/customerModel");
 
 setAllergyLookup(async (customerId, serviceDate) => {
   const rows = await menuStore.listRequestsForDate(serviceDate);
-  return rows.some((row) => Number(row.customerId) === Number(customerId) && row.mentionsAllergy && row.status === "pending");
+  const profile = await customers.getProfile(customerId);
+  const recorded = profile
+    ? []
+        .concat(profile.allergies || [], profile.allergyOther || "", profile.dislikes || "")
+        .filter((item) => item && item !== "No known food allergies")
+        .join(" ")
+    : "";
+  const labels = await menuStore.listAllergenLabels(customerId, serviceDate);
+  return needsAllergenReview({
+    requests: rows.filter((row) => Number(row.customerId) === Number(customerId)),
+    recorded,
+    dishLabels: labels,
+  });
 });
 
 const app = express();
@@ -92,7 +106,7 @@ app.use(errorHandler);
 /* ---------------- Start server ---------------- */
 async function start() {
   try {
-    assertLocalDatabase();
+    assertDatabaseTarget();
     assertProductionSecrets();
     await testConnection();
     await initDatabase();

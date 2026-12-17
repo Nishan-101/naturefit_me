@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("crypto");
 const { assertProductionSecrets } = require("../lib/productionGuard");
+const { assertDatabaseTarget } = require("../lib/localGuard");
 
 function base() {
   return {
@@ -21,4 +22,15 @@ test("production refuses the local switch, an empty origin list, and a known tes
   assert.throws(() => assertProductionSecrets({ ...base(), CLIENT_ORIGIN: "" }), /CLIENT_ORIGIN/);
   assert.throws(() => assertProductionSecrets({ ...base(), ADMIN_PASSWORD: knownLocalStaff }), /known local/);
   assert.doesNotThrow(() => assertProductionSecrets({ ...base(), NODE_ENV: "test", ADMIN_PASSWORD: knownLocalStaff }));
+});
+
+test("a hosted database stays closed unless the server is in production", () => {
+  assert.throws(
+    () => assertDatabaseTarget({ NODE_ENV: "development", DB_HOST: "db.example.net", DB_NAME: "app" }),
+    /hosted database/
+  );
+  assert.doesNotThrow(() => assertDatabaseTarget({ NODE_ENV: "production", DB_HOST: "db.example.net", DB_NAME: "app" }));
+  assert.doesNotThrow(() =>
+    assertDatabaseTarget({ NODE_ENV: "development", DB_HOST: "127.0.0.1", DB_NAME: "naturefit_portal_dev" })
+  );
 });
