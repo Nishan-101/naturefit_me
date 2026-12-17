@@ -1,82 +1,138 @@
-# Nature Fit Restaurant — Website
+# Nature Fit Meal Plan Management System
 
-A modern, responsive website for **Nature Fit Restaurant** (Al Safa Complex, Dubai), promoting healthy eating and online ordering, with a secure Node.js/Express backend contact form.
+Nature Fit Restaurant in Al Safa, Dubai uses this system for the public website, meal-plan inquiries, and the staff and customer tools that follow a subscription after Nature Fit confirms it in person.
 
-```
-nature-fit/
-├── frontend/           Static site (HTML/CSS/JS) → deploy to Vercel
-│   ├── index.html
-│   ├── css/style.css
-│   ├── js/script.js
-│   └── vercel.json
-└── backend/            Express API (Contact form) → deploy to Render
-    ├── server.js
-    ├── config/          db.js (MySQL/Clever Cloud), mailer.js (Nodemailer)
-    ├── controllers/      contactController.js
-    ├── routes/           contactRoutes.js
-    ├── middleware/       validateContact.js, errorHandler.js
-    ├── models/           contactModel.js
-    ├── .env.example
-    └── render.yaml
-```
+Payments stay manual. The site does not charge a card, renew a plan by itself, or activate a subscription by itself. There is no Pay Now button and no paid chatbot or map service.
 
-## Frontend
+## The eight phases
 
-Plain HTML/CSS/JS, no build step. Sections: Hero ("Eat Healthy, Live Better"), About Us, Why Choose Us, Healthy Food Menu (filterable), Order Online (Talabat, Careem Food, Noon Food, Keeta), Gallery, Customer Reviews, FAQs, Contact form.
+1. Public website, contact form, and meal-plan inquiry.
+2. Inquiry email to the restaurant and the customer thank-you.
+3. Local customer accounts and manual subscriptions.
+4. Vacation pause and resume, delivery addresses, Dubai deadlines, and persistent rate limits.
+5. Weekly menus, dish records, and allergy requests that stay pending until staff review them.
+6. Kitchen preparation and delivery confirmation. Only a confirmed delivery deducts meals, and it deducts them once.
+7. Renewal requests, reminders, and queued next plans. Staff record the price and payment, then activate the next plan explicitly.
+8. Read-only customer assistant. It answers from the signed-in account with local rules. It does not call a paid AI service.
 
-**Run locally:** open `frontend/index.html` with a local server (e.g. VS Code "Live Server", or `npx serve frontend`).
+## Technology
 
-**Configure the API URL:** in `frontend/js/script.js`, update:
-```js
-const API_BASE_URL = window.NATURE_FIT_API_URL || "https://your-backend-service.onrender.com";
-```
-to your deployed Render backend URL.
+- Frontend: static HTML, CSS, and JavaScript. Hosted on Vercel. `frontend/vercel.json` sends `/api` to the Render service.
+- Backend: Node.js and Express. Hosted on Render’s free plan.
+- Database: MySQL. Production uses Clever Cloud. Local development uses MySQL on this computer only.
+- Email: Resend when `RESEND_API_KEY` is set. Local development can save messages to `backend/tmp` instead of sending them.
+- Sessions: separate HttpOnly cookies for staff (`nf_staff`) and customers (`nf_customer`).
 
-**Deploy to Vercel:**
-1. Push the `frontend` folder to a GitHub repo (or import directly).
-2. In Vercel, "Add New Project" → select the repo → set root directory to `frontend`.
-3. Framework preset: "Other" (static site) — no build command needed.
-4. Deploy. Note the generated URL and add it to the backend's `CLIENT_ORIGIN` env var.
+## Local installation
 
-## Backend
+Requirements: Node.js 18 or newer, and a local MySQL database named `naturefit_portal_dev` on `127.0.0.1`.
 
-Node.js + Express API responsible for the Contact form: validation → MySQL (Clever Cloud) storage → admin email notification (Nodemailer).
-
-**Setup locally:**
 ```bash
 cd backend
-cp .env.example .env   # fill in your real credentials
 npm install
-npm run dev             # nodemon, or `npm start` for plain node
+copy .env.example .env.development
 ```
 
-**Environment variables** — see `.env.example` for the full list:
-- `CLIENT_ORIGIN` — comma-separated list of allowed frontend origins (CORS)
-- `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` — Clever Cloud MySQL credentials
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `ADMIN_EMAIL`, `MAIL_FROM` — Nodemailer/SMTP settings
+Fill `.env.development` with the local database and local passwords. Set `NATUREFIT_LOCAL=1`, `NODE_ENV=development`, and `ENABLE_CUSTOMER_PORTAL=true`. Do not copy production credentials into this file.
 
-**API:**
-| Method | Endpoint       | Description                          |
-|--------|----------------|---------------------------------------|
-| GET    | `/api/health`  | Health check                          |
-| POST   | `/api/contact` | Submit contact form (rate-limited, validated) |
+Apply the schema, then start the preview:
 
-**Deploy to Render:**
-1. Push the `backend` folder to a GitHub repo.
-2. In Render, "New +" → "Web Service" → connect the repo, root directory `backend`.
-3. Build command: `npm install`, start command: `npm start`.
-4. Add all environment variables from `.env.example` in the Render dashboard.
-5. Deploy, then set the generated Render URL as `API_BASE_URL` in the frontend and redeploy the frontend.
+```bash
+node scripts/setup-local-db.js
+npm run local
+```
 
-### Database (Clever Cloud MySQL)
-1. Create a MySQL add-on on Clever Cloud and copy its host/port/user/password/database name into the backend env vars.
-2. On first boot, the server automatically creates the `contact_messages` table if it doesn't exist (see `config/db.js`).
+Open http://127.0.0.1:5000/ for the site, http://127.0.0.1:5000/portal.html for customers, and http://127.0.0.1:5000/admin.html for staff.
 
-### Email (Nodemailer)
-Use any SMTP provider (Gmail with an App Password, SendGrid, Mailgun, Amazon SES, etc.). Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `ADMIN_EMAIL` accordingly. The server logs whether SMTP verification succeeded on startup.
+`npm run local` loads only `.env.development`. It refuses `NODE_ENV=production`, a Clever Cloud host, any database host other than localhost, and any database name other than `naturefit_portal_dev`.
 
-## Security & reliability notes
-- `helmet` for secure HTTP headers, strict CORS allow-list, `express-rate-limit` on the contact endpoint (default: 5 requests / 15 min per IP).
-- Server-side validation & sanitization via `express-validator` (mirrors the client-side validation in `script.js`).
-- Centralized error handling (`middleware/errorHandler.js`) with clean JSON responses and no stack traces leaked in production.
-- Email notification failures never fail the customer-facing request — the message is safely stored in MySQL regardless.
+## Environment variables
+
+See `backend/.env.example`. Use placeholders there. Real values belong in Render, or in the gitignored `.env.development` file.
+
+| Name | Purpose |
+| --- | --- |
+| `NODE_ENV` | `development` locally, `production` on Render |
+| `CLIENT_ORIGIN` | Allowed browser origins. Required in production |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | MySQL connection |
+| `SESSION_SECRET` | At least 24 characters |
+| `ADMIN_PASSWORD` | Staff password, at least 10 characters |
+| `ENABLE_CUSTOMER_PORTAL` | Turns customer sign-in on or off. It does not create tables |
+| `RESEND_API_KEY` | Optional email sending |
+| `PUBLIC_SITE_URL` | Link used in customer setup email |
+| `NATUREFIT_LOCAL` | Must be `1` for local scripts and must be absent in production |
+| `LOCAL_CUSTOMER_PASSWORD` | Local end-to-end scripts only. Do not set this on Render |
+| `STAGING_DB_*` | Optional local target for the explicit portal migration script |
+
+Production startup refuses the local switch, an empty `CLIENT_ORIGIN`, and known local or placeholder secrets.
+
+## Database migration order
+
+Server startup creates only the original contact, customer, profile, and inquiry tables. It does not create portal, subscription, menu, kitchen, or renewal tables.
+
+Run these against the intended local database, in order:
+
+1. `node scripts/setup-local-db.js` applies the base tables, portal, subscriptions, staff sessions, phase 4, menus, phase 6, and phase 7.
+2. Individual scripts, when you need one step: `migrate-customer-portal.js`, `migrate-subscriptions.js`, `migrate-phase4.js`, `migrate-menus.js`, `migrate-phase6.js`, and `migrate-phase7.js`.
+
+`migrate-customer-portal.js` also requires `--confirm-staging`. It ignores production `DB_*` values, refuses Clever Cloud, and accepts only localhost.
+
+Check every migration on a throwaway server:
+
+```bash
+node scripts/check-fresh-migrations.js
+```
+
+That script starts MySQL on `127.0.0.1:3308`, applies the schema, checks the one-open subscription rule and the separate queued-renewal slot, then deletes the temporary server. It does not open the working database on port 3307.
+
+## Testing
+
+From `backend`:
+
+```bash
+npm test
+```
+
+End-to-end scripts call http://127.0.0.1:5000 and read passwords from `.env.development`. They refuse production.
+
+```bash
+node scripts/local-e2e.js
+node scripts/menu-e2e.js
+node scripts/kitchen-e2e.js
+node scripts/renewal-e2e.js
+node scripts/assistant-e2e.js
+```
+
+Automated tests generate their own staff and customer passwords in memory. Those passwords are not the production password.
+
+## Staging deployment
+
+The live site is `main` on GitHub, deployed separately from this development branch.
+
+- Frontend: Vercel project rooted at `frontend`. Production domain `https://naturefit.site`. API calls are rewritten to `https://naturefit-me.onrender.com`.
+- Backend: Render free web service `nature-fit-api`, root `backend`, start command `npm start`. The free service can sleep, so reminders are sent when staff open the dashboard and press the button. There is no paid scheduler.
+- Database: Clever Cloud MySQL. Its host, user, and password stay in the Render dashboard.
+
+Do not point `NATUREFIT_LOCAL` or `LOCAL_CUSTOMER_PASSWORD` at Render. Do not run a migration against Clever Cloud until there is a separate approved staging database. The migration scripts refuse that host.
+
+Before a production release, set `ENABLE_CUSTOMER_PORTAL` only after the portal tables exist, and keep `ADMIN_PASSWORD` and `SESSION_SECRET` unique to production.
+
+## Security precautions
+
+- Staff and customers use different cookies. A customer session cannot call staff payment or activation routes.
+- Customers can read and change only the account in their session.
+- Mutating requests must use `Content-Type: application/json`, so a cross-site form cannot submit them.
+- Login and write routes use persistent rate limits.
+- SQL uses bound parameters.
+- Customer pages insert assistant and portal text as text, not HTML.
+- An allergy-related meal request, and a delivery marked ready or confirmed while an allergy request is open, stay blocked until staff send `confirmAllergenReview`.
+- The assistant cannot activate a plan, change an address, deduct a meal, or confirm a payment.
+
+## Known limitations
+
+- Nature Fit agrees the price and records the payment manually.
+- A queued renewal does not start until staff activate it, the current plan is finished, the queued plan is paid, and the delivery dates do not overlap.
+- Reminder email is sent once per reminder type and only when staff press the button.
+- The assistant answers one question at a time from recorded data. It does not give medical advice or guarantee that a dish is safe.
+- Nutrition is shown only when a figure was already recorded.
+- The public homepage menu is separate from the subscriber weekly menu.

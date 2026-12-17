@@ -94,11 +94,16 @@
       keepalive: true,
       body: pending.payload,
     })
-      .then(() => {
+      .then((data) => {
         try {
           localStorage.removeItem(PENDING_INQUIRY_KEY);
         } catch {
           /* already sent */
+        }
+        try {
+          recordConfirmedLead(data, pending && pending.payload);
+        } catch {
+          /* analytics must not affect the inquiry */
         }
       })
       .catch((error) => {
@@ -117,6 +122,16 @@
       .finally(() => {
         inquiryInFlight = false;
       });
+  }
+
+  function recordConfirmedLead(data, payload) {
+    const tracker = window.NatureFitAnalytics;
+    if (!tracker || typeof tracker.leadConfirmed !== "function") return;
+    if (!data || data.success !== true || data.inquiryId == null) return;
+    tracker.leadConfirmed(data.inquiryId, {
+      plan: payload && payload.plan,
+      duration: payload && payload.duration,
+    });
   }
 
   function contactActions(email, phone) {
@@ -433,6 +448,7 @@
       inquiryRows(plans.inquiries);
       form.hidden = true;
       board.hidden = false;
+      document.dispatchEvent(new Event("naturefit-admin-ready"));
     }
 
     form.addEventListener("submit", async (event) => {
@@ -469,5 +485,5 @@
     flushPendingInquiry();
   });
 
-  window.NatureFit = { api, saveDraft, readDraft, GOALS, ALLERGIES };
+  window.NatureFit = { api, setStatus, saveDraft, readDraft, GOALS, ALLERGIES };
 })();

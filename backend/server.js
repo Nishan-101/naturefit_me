@@ -4,12 +4,23 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 
+const { assertLocalDatabase } = require("./lib/localGuard");
+const { assertProductionSecrets } = require("./lib/productionGuard");
+const { httpError } = require("./config/session");
 const { initDatabase, testConnection } = require("./config/db");
 const { verifyMailer } = require("./config/mailer");
 const contactRoutes = require("./routes/contactRoutes");
 const accountRoutes = require("./routes/accountRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const portalRoutes = require("./routes/portalRoutes");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
+const { setAllergyLookup } = require("./lib/allergyGate");
+const menuStore = require("./models/menuStore");
+
+setAllergyLookup(async (customerId, serviceDate) => {
+  const rows = await menuStore.listRequestsForDate(serviceDate);
+  return rows.some((row) => Number(row.customerId) === Number(customerId) && row.mentionsAllergy && row.status === "pending");
+});
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -24,7 +35,12 @@ app.use(
   })
 );
 app.use(express.json({ limit: "10kb" }));
-app.use(express.urlencoded({ extended: true, limit: "10kb" }));
+app.use((req, res, next) => {
+  if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return next();
+  const type = String(req.headers["content-type"] || "").toLowerCase();
+  if (!type.includes("application/json")) return next(httpError(415, "Send this request as JSON."));
+  return next();
+});
 
 /* ---------------- CORS ----------------
    Only the origins listed in CLIENT_ORIGIN (comma-separated) are allowed —
@@ -44,7 +60,6 @@ app.use(
       if (
         !origin ||
         localhost ||
-        allowedOrigins.length === 0 ||
         allowedOrigins.includes(origin) ||
         siteOrigins.includes(origin)
       ) {
@@ -66,6 +81,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/contact", contactRoutes);
 app.use("/api", accountRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/portal", portalRoutes);
 
 app.use(express.static(path.join(__dirname, "../frontend")));
 
@@ -76,6 +92,8 @@ app.use(errorHandler);
 /* ---------------- Start server ---------------- */
 async function start() {
   try {
+    assertLocalDatabase();
+    assertProductionSecrets();
     await testConnection();
     await initDatabase();
     await verifyMailer();

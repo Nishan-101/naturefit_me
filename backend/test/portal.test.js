@@ -1,0 +1,54 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+
+const { passwordError, hashPassword, verifyPassword } = require("../lib/password");
+const { hashToken, portalEnabled } = require("../lib/portalToken");
+
+test("portal passwords are hashed and checked without keeping the original", async () => {
+  assert.match(passwordError("short"), /10 and 72/);
+  assert.equal(passwordError("a-long-password"), "");
+  const stored = await hashPassword("a-long-password");
+  assert.equal(stored.includes("a-long-password"), false);
+  assert.equal(await verifyPassword("a-long-password", stored), true);
+  assert.equal(await verifyPassword("another-password", stored), false);
+});
+
+test("portal email tokens are stored as a hash", () => {
+  const first = hashToken("one-time-link");
+  assert.equal(first, hashToken("one-time-link"));
+  assert.notEqual(first, hashToken("other-link"));
+  assert.equal(first.length, 64);
+});
+
+test("the footer link opens the portal and the dashboard stays unfinished", () => {
+  const root = path.join(__dirname, "..", "..", "frontend");
+  const index = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const portal = fs.readFileSync(path.join(root, "portal.html"), "utf8");
+  assert.match(index, /<a href="admin.html">Staff<\/a>\s*<a href="portal.html">Customer Portal<\/a>/);
+  assert.match(portal, /id="homeCard" hidden/);
+  assert.match(portal, /id="loginCard"/);
+  assert.equal(portal.includes("Pay Now"), false);
+  assert.match(portal, /https:\/\/wa\.me\/971502483083/);
+  assert.match(portal, /Not available yet/);
+  assert.equal(/\b\d+\s+meals\b/i.test(portal), false);
+});
+
+test("customer portal tables are not created during normal server startup", () => {
+  const root = path.join(__dirname, "..");
+  const db = fs.readFileSync(path.join(root, "config/db.js"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const schema = fs.readFileSync(path.join(root, "config/portalSchema.js"), "utf8");
+  assert.equal(db.includes("customer_auth"), false);
+  assert.equal(server.includes("ensurePortalTables"), false);
+  assert.equal(server.includes("portalSchema"), false);
+  assert.equal(schema.includes("pool"), false);
+  const previous = process.env.ENABLE_CUSTOMER_PORTAL;
+  delete process.env.ENABLE_CUSTOMER_PORTAL;
+  assert.equal(portalEnabled(), false);
+  process.env.ENABLE_CUSTOMER_PORTAL = "true";
+  assert.equal(portalEnabled(), true);
+  if (previous === undefined) delete process.env.ENABLE_CUSTOMER_PORTAL;
+  else process.env.ENABLE_CUSTOMER_PORTAL = previous;
+});

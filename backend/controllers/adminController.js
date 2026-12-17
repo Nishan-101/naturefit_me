@@ -1,11 +1,12 @@
 const crypto = require("crypto");
-const { httpError, setSessionCookie, clearSessionCookie } = require("../config/session");
+const { httpError, setSessionCookie, clearSessionCookie, currentSession, STAFF_COOKIE } = require("../config/session");
 const customers = require("../models/customerModel");
 const inquiries = require("../models/inquiryModel");
+const staffSessions = require("../models/staffSessionModel");
 
 const STATUSES = ["new", "reviewing", "confirmed", "closed"];
 
-function login(req, res, next) {
+async function login(req, res, next) {
   try {
     const expected = process.env.ADMIN_PASSWORD || "";
     if (expected.length < 10) {
@@ -17,21 +18,25 @@ function login(req, res, next) {
     if (!crypto.timingSafeEqual(left, right)) {
       throw httpError(401, "That staff password is incorrect.");
     }
-    setSessionCookie(
-      res,
-      req,
-      { sub: 0, role: "admin", exp: Date.now() + 12 * 60 * 60 * 1000 },
-      12 * 60 * 60
-    );
+    const exp = Date.now() + 12 * 60 * 60 * 1000;
+    const sid = crypto.randomBytes(32).toString("base64url");
+    await staffSessions.save(sid, exp);
+    setSessionCookie(res, req, { sub: 0, role: "admin", sid, exp }, 12 * 60 * 60, STAFF_COOKIE);
     res.json({ success: true, message: "Staff session started." });
   } catch (error) {
     next(error);
   }
 }
 
-function logout(req, res) {
-  clearSessionCookie(res, req);
-  res.json({ success: true, message: "Staff session ended." });
+async function logout(req, res, next) {
+  try {
+    const session = currentSession(req, STAFF_COOKIE);
+    if (session && session.sid) await staffSessions.revoke(session.sid);
+    clearSessionCookie(res, req, STAFF_COOKIE);
+    res.json({ success: true, message: "Staff session ended." });
+  } catch (error) {
+    next(error);
+  }
 }
 
 async function listCustomers(req, res, next) {

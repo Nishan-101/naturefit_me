@@ -1,1 +1,9 @@
-nature-fit/backend/.env
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/tmp/
+nature-fit/
+*.sql
+*.dump
+*.sqlite
+screenshots/

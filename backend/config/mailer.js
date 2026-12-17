@@ -1,3 +1,5 @@
+const fs = require("fs");
+const path = require("path");
 require("dotenv").config();
 
 const RESEND_API_URL = "https://api.resend.com/emails";
@@ -13,7 +15,27 @@ function mailFrom() {
  * Confirms a Resend API key is present on startup (logs only — does not crash the server).
  * Unlike SMTP, there's no "connection" to verify — this is just a config sanity check.
  */
+function captureDir() {
+  const configured = String(process.env.EMAIL_CAPTURE_DIR || "").trim();
+  if (!configured) return "";
+  return path.isAbsolute(configured) ? configured : path.resolve(__dirname, "..", configured);
+}
+
+function captureEmail(kind, payload) {
+  const dir = captureDir();
+  if (!dir) return null;
+  fs.mkdirSync(dir, { recursive: true });
+  const record = { kind, ...payload, capturedAt: new Date().toISOString() };
+  fs.writeFileSync(path.join(dir, "latest.json"), JSON.stringify(record, null, 2));
+  fs.writeFileSync(path.join(dir, `${Date.now()}-${kind}.json`), JSON.stringify(record, null, 2));
+  return { id: "local-capture" };
+}
+
 async function verifyMailer() {
+  if (captureDir()) {
+    console.log("✅ Email: local capture is on. Messages are saved on this computer and are not sent.");
+    return;
+  }
   if (!process.env.RESEND_API_KEY) {
     console.error("⚠️  Resend: RESEND_API_KEY is missing from environment variables");
     return;
@@ -27,6 +49,8 @@ async function verifyMailer() {
  * this avoids outbound SMTP ports being blocked/restricted on some free-tier hosts.
  */
 async function sendContactNotification({ fullName, email, phone, subject, message }) {
+  const captured = captureEmail("contact", { to: email, name: fullName, subject });
+  if (captured) return captured;
   const payload = {
     from: mailFrom(),
     to: [process.env.ADMIN_EMAIL],
@@ -193,6 +217,8 @@ ${allergyNote}
 }
 
 async function sendInquiryNotification(details) {
+  const captured = captureEmail("inquiry", { to: details && details.email, subject: "Meal plan inquiry" });
+  if (captured) return captured;
   if (!process.env.RESEND_API_KEY) {
     throw new Error("RESEND_API_KEY is not configured");
   }
@@ -221,4 +247,69 @@ async function sendInquiryNotification(details) {
   return response.json();
 }
 
-module.exports = { verifyMailer, sendContactNotification, sendInquiryNotification, buildInquiryEmail, mailFrom };
+async function sendPortalSetupEmail({ to, name, link }) {
+  const captured = captureEmail("portal-setup", { to, name, link });
+  if (captured) return captured;
+  if (!process.env.RESEND_API_KEY) {
+    throw new Error("RESEND_API_KEY is not configured");
+  }
+  const safeName = escapeHtml(name || "there");
+  const response = await fetch(RESEND_API_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: mailFrom(),
+      to: [to],
+      subject: "Set your Nature Fit password",
+      text: `Hello ${name || "there"},\n\nUse this link within 30 minutes to set the password for your Nature Fit meal-plan portal:\n${link}\n\nIf you did not ask for this, you can ignore the email. Nature Fit will still confirm any plan with you directly.`,
+      html: `<p>Hello ${safeName},</p><p>Use this link within 30 minutes to set the password for your Nature Fit meal-plan portal.</p><p><a href="${escapeHtml(link)}">Set my password</a></p><p>If you did not ask for this, you can ignore the email.</p>`,
+    }),
+  });
+  if (!response.ok) {
+    const errorBody = await response.text().catch(() => "");
+    throw new Error(`Resend API error (${response.status}): ${errorBody}`);
+  }
+  return response.json();
+}
+
+async function sendRenewalReminder({ to, name, message }) {
+  const captured = captureEmail("renewal-reminder", { to, name, message });
+  if (captured) return captured;
+  if (!process.env.RESEND_API_KEY) {
+    throw new Error("RESEND_API_KEY is not configured");
+  }
+  const safeName = escapeHtml(name || "there");
+  const safeMessage = escapeHtml(message || "");
+  const response = await fetch(RESEND_API_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: mailFrom(),
+      to: [to],
+      subject: "Your Nature Fit meal plan",
+      text: `Hello ${name || "there"},\n\n${message}\n\nNature Fit will contact you directly about pricing and payment. This email does not take payment and does not start a new plan.`,
+      html: `<p>Hello ${safeName},</p><p>${safeMessage}</p><p>Nature Fit will contact you directly about pricing and payment. This email does not take payment and does not start a new plan.</p>`,
+    }),
+  });
+  if (!response.ok) {
+    const errorBody = await response.text().catch(() => "");
+    throw new Error(`Resend API error (${response.status}): ${errorBody}`);
+  }
+  return response.json();
+}
+
+module.exports = {
+  verifyMailer,
+  sendContactNotification,
+  sendInquiryNotification,
+  buildInquiryEmail,
+  mailFrom,
+  sendPortalSetupEmail,
+  sendRenewalReminder,
+};

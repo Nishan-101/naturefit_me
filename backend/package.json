@@ -6,6 +6,7 @@
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
+    "local": "node scripts/start-local.js",
     "dev": "nodemon server.js",
     "test": "node --test"
   },

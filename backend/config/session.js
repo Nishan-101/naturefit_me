@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 
-const COOKIE = "nf_session";
+const STAFF_COOKIE = "nf_staff";
+const CUSTOMER_COOKIE = "nf_customer";
 
 function httpError(statusCode, message) {
   const err = new Error(message);
@@ -75,23 +76,32 @@ function cookieFlags(req, maxAgeSeconds) {
     .join("; ");
 }
 
-function setSessionCookie(res, req, data, maxAgeSeconds) {
+function appendSetCookie(res, value) {
+  const existing = res.getHeader("Set-Cookie");
+  if (!existing) res.setHeader("Set-Cookie", value);
+  else if (Array.isArray(existing)) res.setHeader("Set-Cookie", existing.concat(value));
+  else res.setHeader("Set-Cookie", [existing, value]);
+}
+
+function setSessionCookie(res, req, data, maxAgeSeconds, cookieName) {
   const token = signSession(data);
-  res.setHeader("Set-Cookie", `${COOKIE}=${encodeURIComponent(token)}; ${cookieFlags(req, maxAgeSeconds)}`);
+  appendSetCookie(res, `${cookieName}=${encodeURIComponent(token)}; ${cookieFlags(req, maxAgeSeconds)}`);
 }
 
-function clearSessionCookie(res, req) {
-  res.setHeader("Set-Cookie", `${COOKIE}=; ${cookieFlags(req, 0)}`);
+function clearSessionCookie(res, req, cookieName) {
+  appendSetCookie(res, `${cookieName}=; ${cookieFlags(req, 0)}`);
 }
 
-function currentSession(req) {
-  return readSession(readCookies(req)[COOKIE]);
+function currentSession(req, cookieName) {
+  return readSession(readCookies(req)[cookieName]);
 }
 
 module.exports = {
-  COOKIE,
+  STAFF_COOKIE,
+  CUSTOMER_COOKIE,
   httpError,
   sessionSecret,
+  signSession,
   setSessionCookie,
   clearSessionCookie,
   currentSession,

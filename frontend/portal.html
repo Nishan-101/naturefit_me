@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Your meal plan | Nature Fit Restaurant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=14">
+<style>
+  body[data-page="portal"] .app-main{
+    padding:96px 16px 56px;
+    background:radial-gradient(900px 280px at 50% -40px, #e5f3eb 0%, rgba(229,243,235,0) 72%), #f6f3ec;
+  }
+  body[data-page="portal"] .app-card{max-width:680px;margin:0 auto;padding:26px 20px 22px;border:0;border-radius:28px;box-shadow:0 20px 50px rgba(20,40,28,.08);}
+  body[data-page="portal"] .app-card h1{font-size:clamp(1.65rem,6vw,2.3rem);line-height:1.05;}
+  body[data-page="portal"] .app-card input,
+  body[data-page="portal"] .app-card select{width:100%;min-height:52px;font-size:16px;border-radius:16px;}
+  body[data-page="portal"] .app-card .ps-btn,
+  body[data-page="portal"] .app-card .btn{width:100%;min-height:52px;margin-top:8px;}
+  body[data-page="portal"] #homeCard{max-width:920px;}
+  body[data-page="portal"] .portal-note{margin:0 0 16px;}
+  body[data-page="portal"] .portal-board{display:grid;grid-template-columns:1fr;gap:12px;margin:0 0 8px;}
+  body[data-page="portal"] .portal-section{border:1px solid #e6ebe7;border-radius:18px;padding:16px;background:#fbfcfa;}
+  body[data-page="portal"] .portal-section h2{margin:0 0 8px;font-size:1.05rem;}
+  body[data-page="portal"] .portal-section p{margin:0 0 8px;color:#5d6b63;}
+  body[data-page="portal"] .portal-section p.portal-pending{display:inline-block;margin:0 0 8px;padding:4px 8px;border-radius:999px;background:#fff7ed;color:#9a3412;font-size:.75rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;}
+  body[data-page="portal"] .portal-section p.portal-profile{margin:0 0 4px;color:#14281c;font-weight:700;}
+  body[data-page="portal"] .portal-section p.portal-live{background:#e7f3ec;color:#1b4332;}
+  body[data-page="portal"] .portal-section ul{margin:8px 0 0;padding-left:18px;color:#14281c;}
+  body[data-page="portal"] .portal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+  body[data-page="portal"] .portal-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px;}
+  body[data-page="portal"] .portal-calendar span{display:block;min-height:36px;border-radius:8px;background:#f3f6f4;padding:4px;font-size:11px;line-height:1.2;}
+  body[data-page="portal"] .portal-calendar span.booked{background:#e7f3ec;font-weight:800;}
+  body[data-page="portal"] .portal-calendar span.done{background:#e8eef8;}
+  body[data-page="portal"] .portal-calendar span.label{min-height:0;background:transparent;font-weight:800;color:#5d6b63;}
+  body[data-page="portal"] .menu-day{border:1px solid #e6ebe7;border-radius:16px;padding:12px;margin-top:10px;background:#fff;}
+  body[data-page="portal"] .menu-day h3{margin:0 0 6px;font-size:1rem;}
+  body[data-page="portal"] .menu-dish{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px;}
+  body[data-page="portal"] .menu-dish img{width:100%;height:160px;object-fit:cover;border-radius:12px;}
+  @media(min-width:760px){
+    body[data-page="portal"] .menu-dish{grid-template-columns:160px 1fr;}
+    body[data-page="portal"] .menu-dish img{height:120px;}
+  }
+  body[data-page="portal"] #assistantRoot{position:fixed;right:16px;bottom:16px;z-index:1100;display:flex;flex-direction:column;align-items:flex-end;width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 32px);}
+  body[data-page="portal"] #assistantOpen{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-left:auto;min-height:56px;padding:0 18px;border:0;border-radius:999px;background:#1B4332;color:#fff;font-weight:800;box-shadow:0 12px 30px rgba(27,67,50,.28);}
+  body[data-page="portal"] #assistantPanel{display:flex;flex-direction:column;gap:10px;width:100%;min-height:0;max-height:min(70dvh,560px);margin-bottom:10px;padding:16px;border:0;border-radius:24px;background:#fff;box-shadow:0 20px 50px rgba(20,40,28,.18);overflow:hidden;}
+  body[data-page="portal"] #assistantPanel h2{margin:0;font-family:'Fraunces',serif;font-size:1.3rem;color:#1B4332;}
+  body[data-page="portal"] .assistant-head{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  body[data-page="portal"] #assistantSuggestions{display:flex;flex-wrap:wrap;gap:6px;}
+  body[data-page="portal"] #assistantSuggestions button{width:auto;min-height:36px;margin:0;padding:6px 10px;border-radius:999px;font-size:.85rem;}
+  body[data-page="portal"] #assistantLog{display:flex;flex-direction:column;gap:8px;flex:1 1 0;min-height:0;overflow:auto;}
+  body[data-page="portal"] .assistant-bubble{margin:0;padding:10px 12px;border-radius:16px;background:#f6f3ec;color:#1F2A24;}
+  body[data-page="portal"] .assistant-bubble.mine{background:#e7f3ec;}
+  body[data-page="portal"] .assistant-links{display:flex;flex-wrap:wrap;gap:8px;}
+  body[data-page="portal"] .assistant-links a{font-weight:800;color:#1B4332;}
+  body[data-page="portal"] #assistantPanel > p,
+  body[data-page="portal"] .assistant-head,
+  body[data-page="portal"] #assistantSuggestions,
+  body[data-page="portal"] #assistantForm,
+  body[data-page="portal"] #assistantWhatsapp{flex:0 0 auto;}
+  body[data-page="portal"] #assistantForm{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;background:#fff;}
+  body[data-page="portal"] #assistantForm .form-group{margin:0;}
+  body[data-page="portal"] #assistantQuestion{min-height:48px;}
+  body[data-page="portal"] #assistantForm .ps-btn{width:auto;min-height:48px;margin:0;padding:0 16px;}
+  @media(max-width:760px){
+    body[data-page="portal"] #assistantPanel{max-height:min(62dvh,520px);}
+    body[data-page="portal"] #assistantForm{grid-template-columns:1fr;}
+    body[data-page="portal"] #assistantForm .ps-btn{width:100%;}
+  }
+  body[data-page="portal"] .header-inner{flex-wrap:wrap;}
+  @media(min-width:760px){
+    body[data-page="portal"] .portal-board{grid-template-columns:1fr 1fr;}
+    body[data-page="portal"] .portal-section.wide{grid-column:1 / -1;}
+  }
+  @media(max-width:720px){
+    body[data-page="portal"] .header-inner .btn-small{display:none;}
+    body[data-page="portal"] .simple-nav{gap:12px;}
+  }
+</style>
+</head>
+<body data-page="portal">
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="index.html#plans" class="brand"><img src="images/logo.png?v=4" alt="Nature Fit Restaurant logo" class="brand-logo"></a>
+    <nav class="main-nav simple-nav">
+      <a href="index.html#plans">Plans</a>
+      <a href="account.html">Inquiry</a>
+    </nav>
+    <a href="index.html#plans" class="btn btn-primary btn-small">Build my plan</a>
+  </div>
+</header>
+<main class="app-main">
+  <p class="app-status" id="portalStatus" role="status"></p>
+
+  <section class="app-card" id="setupCard" hidden>
+    <p class="ps-kicker">First visit</p>
+    <h1>Set your password</h1>
+    <p class="app-lead">This link expires in 30 minutes. Nature Fit still confirms the price and payment with you directly.</p>
+    <form id="setupForm">
+      <div class="form-group">
+        <label for="newPassword">Password</label>
+        <input id="newPassword" type="password" autocomplete="new-password" minlength="10" maxlength="72" required>
+      </div>
+      <button type="submit" class="ps-btn">Save password</button>
+    </form>
+  </section>
+
+  <section class="app-card" id="loginCard">
+    <p class="ps-kicker">Customer portal</p>
+    <h1>Sign in</h1>
+    <p class="app-lead">Use the phone number from your meal-plan inquiry. Payment is arranged with the Nature Fit team, not on this page.</p>
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="loginCountry">Country</label>
+        <select id="loginCountry">
+          <option value="971" selected>UAE +971</option>
+          <option value="966">Saudi Arabia +966</option>
+          <option value="965">Kuwait +965</option>
+          <option value="974">Qatar +974</option>
+          <option value="973">Bahrain +973</option>
+          <option value="968">Oman +968</option>
+          <option value="91">India +91</option>
+          <option value="44">United Kingdom +44</option>
+          <option value="1">United States +1</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="loginPhone">Phone number</label>
+        <input id="loginPhone" type="tel" inputmode="tel" autocomplete="username" placeholder="50 123 4567" required>
+      </div>
+      <div class="form-group">
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="ps-btn">Sign in</button>
+    </form>
+    <form id="requestForm">
+      <p class="field-note">New here, or forgot your password? We email a link to the address on your inquiry. It expires in 30 minutes and works once.</p>
+      <button type="submit" class="btn btn-outline">Forgot password</button>
+    </form>
+  </section>
+
+  <section class="app-card" id="homeCard" hidden>
+    <p class="ps-kicker">Your portal</p>
+    <h1 id="hello">Your meal plan</h1>
+    <p class="app-lead" id="homeLead"></p>
+    <p class="field-note portal-note">Your plan, pause dates, deliveries, address, weekly menu, renewal request, and assistant use your signed-in record. This page does not charge a card.</p>
+    <div class="portal-board">
+      <article class="portal-section" id="planCard">
+        <h2>Active meal plan</h2>
+        <p id="planStatus" class="portal-pending">Not available yet</p>
+        <p id="planSummary">Your confirmed goal, meals, and days will appear here.</p>
+      </article>
+      <article class="portal-section" id="mealCard">
+        <h2>Purchased, delivered, and remaining meals</h2>
+        <p id="mealStatus" class="portal-pending">Not available yet</p>
+        <p id="mealSummary">Meal counts will appear here after a plan is confirmed.</p>
+      </article>
+      <article class="portal-section" id="dateCard">
+        <h2>Subscription dates</h2>
+        <p id="dateStatus" class="portal-pending">Not available yet</p>
+        <p id="dateSummary">The start date and expected completion date will appear here.</p>
+      </article>
+      <article class="portal-section wide" id="calendarCard">
+        <h2>Upcoming delivery calendar</h2>
+        <p id="scheduleStatus" class="portal-pending">Not available yet</p>
+        <div id="deliveryCalendar"></div>
+        <ul id="deliveryList"></ul>
+      </article>
+      <article class="portal-section" id="trackingCard">
+        <h2>Delivery status and history</h2>
+        <p id="trackingStatus" class="portal-pending">Not available yet</p>
+        <p id="trackingSummary">Status updates will appear here. No delivery is being tracked yet.</p>
+        <ul id="deliveryHistory"></ul>
+      </article>
+      <article class="portal-section" id="pauseCard">
+        <h2>Vacation pause and resume</h2>
+        <p id="pauseStatus" class="portal-pending">Not available yet</p>
+        <p id="pauseSummary">Choose the first day to skip and the day deliveries should return. Unused meals move forward. Delivered meals stay in the history.</p>
+        <form id="pauseForm">
+          <div class="form-group">
+            <label for="pauseStart">Pause start</label>
+            <input id="pauseStart" type="date" required>
+          </div>
+          <div class="form-group">
+            <label for="pauseResume">Resume date</label>
+            <input id="pauseResume" type="date" required>
+          </div>
+          <button type="submit" class="btn btn-outline">Pause</button>
+        </form>
+        <form id="resumeForm">
+          <div class="form-group">
+            <label for="resumeOn">Return earlier on</label>
+            <input id="resumeOn" type="date" required>
+          </div>
+          <button type="submit" class="btn btn-outline">Resume</button>
+        </form>
+      </article>
+      <article class="portal-section wide" id="menuCard">
+        <h2>Weekly food menu</h2>
+        <p id="menuStatus" class="portal-pending">Not available yet</p>
+        <p id="menuNotice"></p>
+        <div class="form-group">
+          <label for="menuWeek">Week</label>
+          <select id="menuWeek"></select>
+        </div>
+        <div id="menuDays"></div>
+        <form id="menuRequestForm">
+          <div class="form-group">
+            <label for="requestDate">Delivery date</label>
+            <input id="requestDate" type="date" required>
+          </div>
+          <div class="form-group">
+            <label for="requestSlot">Meal</label>
+            <select id="requestSlot">
+              <option value="breakfast">Breakfast</option>
+              <option value="lunch">Lunch</option>
+              <option value="dinner">Dinner</option>
+              <option value="fourth">Fourth meal</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="requestNote">Preference or replacement</label>
+            <input id="requestNote" type="text" maxlength="500" required>
+          </div>
+          <button type="submit" class="btn btn-outline">Send to Nature Fit</button>
+        </form>
+      </article>
+      <article class="portal-section" id="addressCard">
+        <h2>Delivery address</h2>
+        <p id="addressStatus" class="portal-pending">Not available yet</p>
+        <p id="addressSummary">Changes before the Dubai deadline apply immediately. Later changes wait for Nature Fit.</p>
+        <form id="addressForm">
+          <div class="form-group">
+            <label for="deliveryAddress">Address</label>
+            <input id="deliveryAddress" type="text" maxlength="300" required>
+          </div>
+          <div class="form-group">
+            <label for="deliveryInstructions">Instructions</label>
+            <input id="deliveryInstructions" type="text" maxlength="500">
+          </div>
+          <div class="form-group">
+            <label for="deliveryMapLink">Map link, if you have one</label>
+            <input id="deliveryMapLink" type="url" maxlength="500" placeholder="https://">
+          </div>
+          <button type="submit" class="btn btn-outline">Save address</button>
+        </form>
+      </article>
+      <article class="portal-section" id="paymentCard">
+        <h2>Payment history</h2>
+        <p id="paymentStatus" class="portal-pending">Not available yet</p>
+        <ul id="paymentList"></ul>
+        <p id="paymentSummary">Nature Fit records payments manually. Confirmed payments will be listed here.</p>
+      </article>
+      <article class="portal-section" id="renewalSection">
+        <h2>Request Renewal</h2>
+        <p id="renewalStatus" class="portal-pending"></p>
+        <div id="renewalReminders"></div>
+        <div id="renewalCurrent"></div>
+        <form id="renewalForm">
+          <div class="form-group">
+            <label for="renewalPlan">Meal plan</label>
+            <select id="renewalPlan" required>
+              <option value="fat-loss">Fat Loss</option>
+              <option value="balanced">Balanced Diet</option>
+              <option value="lifestyle">Healthy Lifestyle</option>
+              <option value="muscle-gain">Muscle Gain</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="renewalMeals">Meals on each delivery day</label>
+            <select id="renewalMeals" required>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="renewalDays">Delivery days</label>
+            <input id="renewalDays" type="number" min="1" max="366" value="8" required>
+          </div>
+          <fieldset class="form-group">
+            <legend>Delivery weekdays</legend>
+            <label><input type="checkbox" name="renewalWeekday" value="mon"> Monday</label>
+            <label><input type="checkbox" name="renewalWeekday" value="tue"> Tuesday</label>
+            <label><input type="checkbox" name="renewalWeekday" value="wed"> Wednesday</label>
+            <label><input type="checkbox" name="renewalWeekday" value="thu"> Thursday</label>
+            <label><input type="checkbox" name="renewalWeekday" value="fri"> Friday</label>
+            <label><input type="checkbox" name="renewalWeekday" value="sat"> Saturday</label>
+            <label><input type="checkbox" name="renewalWeekday" value="sun"> Sunday</label>
+          </fieldset>
+          <div class="form-group">
+            <label for="renewalNotes">Notes, optional</label>
+            <textarea id="renewalNotes" maxlength="500" rows="3"></textarea>
+          </div>
+          <button type="submit" class="btn btn-outline">Request Renewal</button>
+        </form>
+        <button type="button" class="btn btn-outline" id="withdrawRenewal" hidden>Withdraw request</button>
+        <p id="renewalConfirmation"></p>
+      </article>
+      <article class="portal-section" id="assistantCard">
+        <h2>Smart customer assistant</h2>
+        <p>Open Ask Nature Fit for answers from your own plan, menu, deliveries, payments, and renewal request. It is read-only and is not connected to a paid service.</p>
+      </article>
+      <article class="portal-section wide">
+        <h2>Customer profile</h2>
+        <p id="profileName" class="portal-profile"></p>
+        <p id="profilePhone" class="portal-profile"></p>
+        <p id="profileEmail" class="portal-profile"></p>
+        <p>This is the name, phone, and email from your signed-in inquiry.</p>
+      </article>
+    </div>
+    <p>
+      <a class="ps-btn" id="whatsappLink" href="https://wa.me/971502483083" target="_blank" rel="noopener noreferrer">Contact Nature Fit</a>
+    </p>
+    <button type="button" class="btn btn-outline" id="signOut">Sign out</button>
+  </section>
+</main>
+<div id="assistantRoot" hidden>
+  <section id="assistantPanel" hidden aria-label="Nature Fit assistant">
+    <div class="assistant-head">
+      <h2>Nature Fit assistant</h2>
+      <button type="button" class="btn btn-outline" id="assistantClose">Close</button>
+    </div>
+    <p>I answer from your signed-in record. I cannot change a plan, take a payment, or give medical advice.</p>
+    <div id="assistantSuggestions"></div>
+    <div id="assistantLog" aria-live="polite"></div>
+    <form id="assistantForm">
+      <div class="form-group">
+        <label for="assistantQuestion">Your question</label>
+        <input id="assistantQuestion" maxlength="300" autocomplete="off" required>
+      </div>
+      <button type="submit" class="ps-btn">Send</button>
+    </form>
+    <a class="ps-btn" id="assistantWhatsapp" href="https://wa.me/971502483083" target="_blank" rel="noopener noreferrer">WhatsApp +971 50 248 3083</a>
+  </section>
+  <button type="button" id="assistantOpen" aria-controls="assistantPanel" aria-expanded="false">Ask Nature Fit</button>
+</div>
+<script src="js/platform.js?v=12"></script>
+<script src="js/portal.js?v=10"></script>
+<script src="js/assistant.js?v=1"></script>
+</body>
+</html>
