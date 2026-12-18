@@ -18,11 +18,13 @@
   body[data-page="admin"] .sub-grid{display:grid;grid-template-columns:1fr;gap:12px;}
   body[data-page="admin"] .weekday-grid{display:flex;flex-wrap:wrap;gap:8px;}
   body[data-page="admin"] .weekday-grid label{display:flex;gap:6px;align-items:center;font-weight:700;}
-  body[data-page="admin"] .list{display:flex;flex-direction:column;gap:10px;}
-  body[data-page="admin"] .person,body[data-page="admin"] .sheet-row{border:1px solid #e6ebe7;border-radius:16px;padding:12px;background:#fff;}
+  body[data-page="admin"] .screen-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;}
+  body[data-page="admin"] .table-wrap{overflow-x:auto;}
+  body[data-page="admin"] table{width:100%;border-collapse:collapse;min-width:640px;}
+  body[data-page="admin"] th,body[data-page="admin"] td{border-bottom:1px solid #e6ebe7;padding:10px 8px;text-align:left;vertical-align:top;}
+  body[data-page="admin"] .status{display:inline-block;border-radius:999px;padding:2px 8px;background:#eef6f1;color:#1B4332;font-weight:700;text-transform:capitalize;}
+  body[data-page="admin"] .sheet-row{border:1px solid #e6ebe7;border-radius:16px;padding:12px;background:#fff;margin-top:10px;}
   body[data-page="admin"] .row-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
-  body[data-page="admin"] table{width:100%;border-collapse:collapse;}
-  body[data-page="admin"] th,body[data-page="admin"] td{border-bottom:1px solid #e6ebe7;padding:8px 6px;text-align:left;vertical-align:top;}
   @media(min-width:760px){
     body[data-page="admin"] .stat-grid{grid-template-columns:repeat(4,1fr);}
     body[data-page="admin"] .sub-grid{grid-template-columns:1fr 1fr;}
@@ -69,7 +71,11 @@
       <div id="completions"></div>
     </section>
     <section class="app-card" id="screen-customers" hidden>
-      <h2>Customers</h2>
+      <div class="screen-head">
+        <h2>Customers</h2>
+        <button type="button" class="ps-btn no-print" id="addCustomer">Add customer</button>
+      </div>
+      <div id="customerDirectory">
       <form id="customerSearch" class="no-print">
         <div class="form-group"><label for="customerQuery">Search</label><input id="customerQuery" type="search" placeholder="Name, phone, or email"></div>
         <div class="form-group"><label for="customerStatus">Plan status</label>
@@ -86,7 +92,9 @@
         </div>
         <button class="btn btn-outline" type="submit">Search</button>
       </form>
-      <form id="customerForm" class="no-print">
+      <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Phone</th><th>Plan</th><th>Status</th><th></th></tr></thead><tbody id="customerTable"></tbody></table></div>
+      </div>
+      <form id="customerForm" class="no-print" hidden>
         <input type="hidden" id="customerId">
         <div class="sub-grid">
           <div class="form-group"><label for="customerName">Name</label><input id="customerName" required></div>
@@ -100,15 +108,20 @@
         </div>
         <button class="ps-btn" type="submit">Save customer</button>
       </form>
-      <div class="list" id="customerList"></div>
-    </section>
-    <section class="app-card" id="screen-plans" hidden>
-      <h2>Meal plans</h2>
-      <form id="planForm" class="no-print">
+      <section id="customerProfile" hidden>
+        <button type="button" class="btn btn-outline no-print" id="closeProfile">Back to customers</button>
+        <h2 id="profileName">Customer</h2>
+        <div id="profileBody"></div>
+        <form id="profilePassword" class="no-print">
+          <div class="form-group"><label for="profilePasswordValue">New portal password</label><input id="profilePasswordValue" type="password" minlength="10" autocomplete="new-password" required></div>
+          <button class="btn btn-outline" type="submit">Save password</button>
+        </form>
+        <h3>Meal plan</h3>
+        <form id="planForm" class="no-print">
         <input type="hidden" id="planId">
         <input type="hidden" id="renewFrom">
         <div class="sub-grid">
-          <div class="form-group"><label for="planCustomer">Customer id</label><input id="planCustomer" type="number" min="1" required></div>
+          <input type="hidden" id="planCustomer">
           <div class="form-group"><label for="planName">Plan type</label><input id="planName" required placeholder="Fat Loss"></div>
           <div class="form-group"><label for="planStart">Starting date</label><input id="planStart" type="date" required></div>
           <div class="form-group"><label for="planMeals">Purchased meals</label><input id="planMeals" type="number" min="1" value="20" required></div>
@@ -130,8 +143,25 @@
           <label><input type="checkbox" name="weekday" value="sun"> Sun</label>
         </fieldset>
         <button class="ps-btn" type="submit">Save meal plan</button>
-      </form>
-      <div class="list" id="planList"></div>
+        </form>
+        <div id="profilePlan"></div>
+        <h3 id="paymentHeading">Record a payment</h3>
+        <form id="paymentForm" class="no-print">
+          <input type="hidden" id="paymentPlan">
+          <div class="sub-grid">
+            <div class="form-group"><label for="paymentAmount">Amount AED</label><input id="paymentAmount" inputmode="decimal" required></div>
+            <div class="form-group"><label for="paymentDate">Date</label><input id="paymentDate" type="date" required></div>
+            <div class="form-group"><label for="paymentMethod">Method</label>
+              <select id="paymentMethod"><option value="cash">Cash</option><option value="bank-transfer">Bank transfer</option><option value="card-in-person">Card in person</option><option value="other">Other</option></select>
+            </div>
+          </div>
+          <button class="ps-btn" type="submit">Record payment</button>
+        </form>
+      </section>
+    </section>
+    <section class="app-card" id="screen-plans" hidden>
+      <h2>Meal plans</h2>
+      <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Plan</th><th>Status</th><th>Meals left</th><th>Balance</th><th></th></tr></thead><tbody id="planTable"></tbody></table></div>
     </section>
     <section class="app-card" id="screen-deliveries" hidden>
       <h2>Deliveries</h2>
@@ -144,24 +174,13 @@
     </section>
     <section class="app-card" id="screen-payments" hidden>
       <h2>Payments</h2>
-      <p class="field-note">Record cash, bank transfer, or a card taken in person. Nothing here charges a card.</p>
-      <form id="paymentForm" class="no-print">
-        <div class="sub-grid">
-          <div class="form-group"><label for="paymentPlan">Meal plan id</label><input id="paymentPlan" type="number" min="1" required></div>
-          <div class="form-group"><label for="paymentAmount">Amount AED</label><input id="paymentAmount" inputmode="decimal" required></div>
-          <div class="form-group"><label for="paymentDate">Date</label><input id="paymentDate" type="date" required></div>
-          <div class="form-group"><label for="paymentMethod">Method</label>
-            <select id="paymentMethod"><option value="cash">Cash</option><option value="bank-transfer">Bank transfer</option><option value="card-in-person">Card in person</option><option value="other">Other</option></select>
-          </div>
-        </div>
-        <button class="ps-btn" type="submit">Record payment</button>
-      </form>
-      <div class="list" id="paymentList"></div>
+      <p class="field-note">Payments are recorded from the customer profile. Nothing here charges a card.</p>
+      <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Plan</th><th>Agreed</th><th>Paid</th><th>Outstanding</th><th>Status</th></tr></thead><tbody id="paymentTable"></tbody></table></div>
     </section>
   </section>
 </main>
 <script src="js/analytics.js?v=11"></script>
 <script src="js/platform.js?v=14"></script>
-<script src="js/staff-portal.js?v=1"></script>
+<script src="js/staff-portal.js?v=2"></script>
 </body>
 </html>

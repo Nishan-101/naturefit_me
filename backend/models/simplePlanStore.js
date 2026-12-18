@@ -30,7 +30,7 @@ async function queryOne(connection, sql, params) {
 }
 
 async function dashboard(connection, today) {
-  const customers = await queryOne(connection, "SELECT COUNT(*) AS total FROM customers", []);
+  const customers = await queryOne(connection, "SELECT COUNT(*) AS total FROM customers WHERE meal_portal = 1", []);
   const plans = await queryOne(
     connection,
     `SELECT
@@ -45,21 +45,24 @@ async function dashboard(connection, today) {
                 WHERE d.subscription_id = s.id AND d.status IN ('scheduled','pending')
               ) AS upcoming
        FROM meal_subscriptions s
+       JOIN customers c ON c.id = s.customer_id AND c.meal_portal = 1
      ) plans`,
     []
   );
   const todayRow = await queryOne(
     connection,
-    `SELECT COUNT(*) AS deliveries, COALESCE(SUM(meals_planned), 0) AS meals
-     FROM subscription_deliveries
-     WHERE delivery_date = ? AND status IN ('scheduled','pending')`,
+    `SELECT COUNT(*) AS deliveries, COALESCE(SUM(d.meals_planned), 0) AS meals
+     FROM subscription_deliveries d
+     JOIN meal_subscriptions s ON s.id = d.subscription_id
+     JOIN customers c ON c.id = s.customer_id AND c.meal_portal = 1
+     WHERE d.delivery_date = ? AND d.status IN ('scheduled','pending')`,
     [today]
   );
   const [completions] = await connection.execute(
     `SELECT s.id, s.customer_id, c.full_name AS customerName, s.plan_code AS planName, s.completion_date AS completionDate
      FROM meal_subscriptions s
      JOIN customers c ON c.id = s.customer_id
-     WHERE s.status = 'active' AND s.completion_date BETWEEN ? AND DATE_ADD(?, INTERVAL 7 DAY)
+     WHERE c.meal_portal = 1 AND s.status = 'active' AND s.completion_date BETWEEN ? AND DATE_ADD(?, INTERVAL 7 DAY)
      ORDER BY s.completion_date
      LIMIT 20`,
     [today, today]
@@ -68,10 +71,11 @@ async function dashboard(connection, today) {
     connection,
     `SELECT COALESCE(SUM(GREATEST(s.price_aed - IFNULL(paid.total_paid, 0), 0)), 0) AS outstanding
      FROM meal_subscriptions s
+     JOIN customers c ON c.id = s.customer_id
      LEFT JOIN (
        SELECT subscription_id, SUM(amount_aed) AS total_paid FROM subscription_payments GROUP BY subscription_id
      ) paid ON paid.subscription_id = s.id
-     WHERE s.status IN ('pending','active','paused')`,
+     WHERE c.meal_portal = 1 AND s.status IN ('pending','active','paused')`,
     []
   );
   return { customers, plans, todayRow, completions, balance };
@@ -88,7 +92,8 @@ async function listCustomers(connection, search, status) {
      FROM customers c
      LEFT JOIN customer_profiles p ON p.customer_id = c.id
      LEFT JOIN meal_subscriptions s ON s.customer_id = c.id AND s.open_slot = 1
-     WHERE (? = '' OR c.full_name LIKE ? OR c.phone_e164 LIKE ? OR c.email LIKE ?)
+     WHERE c.meal_portal = 1
+       AND (? = '' OR c.full_name LIKE ? OR c.phone_e164 LIKE ? OR c.email LIKE ?)
        AND (
          ? = ''
          OR (? = 'none' AND s.id IS NULL)
@@ -121,7 +126,7 @@ async function findCustomer(connection, id) {
 
 async function insertCustomer(connection, customer) {
   const [result] = await connection.execute(
-    "INSERT INTO customers (phone_e164, full_name, email) VALUES (?, ?, ?)",
+    "INSERT INTO customers (phone_e164, full_name, email, meal_portal) VALUES (?, ?, ?, 1)",
     [customer.phone, customer.fullName, customer.email]
   );
   await connection.execute(
@@ -363,7 +368,7 @@ async function deliveriesOn(connection, date) {
      JOIN meal_subscriptions s ON s.id = d.subscription_id
      JOIN customers c ON c.id = s.customer_id
      LEFT JOIN customer_profiles p ON p.customer_id = c.id
-     WHERE d.delivery_date = ? AND d.status IN ('scheduled','pending','delivered')
+     WHERE c.meal_portal = 1 AND d.delivery_date = ? AND d.status IN ('scheduled','pending','delivered')
      ORDER BY c.full_name`,
     [date]
   );

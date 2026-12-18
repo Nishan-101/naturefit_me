@@ -452,8 +452,17 @@ async function customers(search, status) {
 async function plans(customerId) {
   return store.read(async (connection) => {
     const [all] = customerId
-      ? await connection.execute("SELECT id FROM meal_subscriptions WHERE customer_id = ? ORDER BY id DESC", [Number(customerId)])
-      : await connection.execute("SELECT id FROM meal_subscriptions ORDER BY id DESC LIMIT 100");
+      ? await connection.execute(
+          `SELECT s.id FROM meal_subscriptions s
+           JOIN customers c ON c.id = s.customer_id AND c.meal_portal = 1
+           WHERE s.customer_id = ? ORDER BY s.id DESC`,
+          [Number(customerId)]
+        )
+      : await connection.execute(
+          `SELECT s.id FROM meal_subscriptions s
+           JOIN customers c ON c.id = s.customer_id AND c.meal_portal = 1
+           ORDER BY s.id DESC LIMIT 100`
+        );
     const views = [];
     for (const row of all) {
       const loaded = await loadPlan(connection, row.id, true);

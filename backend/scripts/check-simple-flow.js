@@ -275,7 +275,13 @@ async function main() {
     const home = await send(preview, "GET", "/api/portal/home", { cookie: customerCookie });
     const text = JSON.stringify(home.json);
     if (text.includes("Internal door code") || text.includes("staffNotes")) throw new Error("Internal staff notes were sent to the customer.");
-    if (home.json.home.plans[0].remainingMeals !== 14) throw new Error("The customer portal does not show the remaining meals.");
+    const linaPlan = home.json.home.plans[0];
+    if (linaPlan.remainingMeals !== 14 || linaPlan.purchasedMeals !== 20 || linaPlan.mealsPerDelivery !== 2) {
+      throw new Error("The customer portal does not show the meal quantities.");
+    }
+    if (!linaPlan.payment.original || !linaPlan.payment.discount || !linaPlan.startDate || !linaPlan.weekdays.length) {
+      throw new Error("The customer portal is missing price, date, or weekday details.");
+    }
     const blocked = await send(preview, "POST", `/api/portal/pause`, { cookie: customerCookie, body: { pauseStart: "2026-12-28", resumeOn: "2027-01-11" } });
     if (blocked.status !== 403) throw new Error("A customer was able to pause a plan.");
 
@@ -341,6 +347,17 @@ async function main() {
     if (expired.status !== "expired" || expired.remainingMeals !== 4) {
       throw new Error("An unfinished plan with no deliveries left was not marked expired.");
     }
+
+    const mysql = require("mysql2/promise");
+    const legacy = await mysql.createConnection({ host: "127.0.0.1", port: PORT, user: "root", password: "", database: DATABASE });
+    await legacy.execute("INSERT INTO customers (phone_e164, full_name, email, meal_portal) VALUES ('+971500000001', 'Legacy Contact', 'legacy@example.com', 0)");
+    await legacy.end();
+    const listed = await send(preview, "GET", "/api/admin/ops/customers", { cookie: staffCookie });
+    if ((listed.json.customers || []).some((item) => item.fullName === "Legacy Contact")) {
+      throw new Error("A legacy website contact appeared in the active customer list.");
+    }
+    const dash = await send(preview, "GET", "/api/admin/ops/dashboard", { cookie: staffCookie });
+    if (Number(dash.json.dashboard.totalCustomers) !== 2) throw new Error("The active customer count included a legacy contact.");
 
     const page = await send(preview, "GET", "/index.html");
     if (!String(page.json.raw || "").includes("portal.html") || !String(page.json.raw || "").includes("admin.html")) {

@@ -12,7 +12,14 @@ async function columnExists(connection, table, column) {
   return Number(rows[0].total) > 0;
 }
 
+async function applyActiveCustomerList(connection) {
+  if (!(await columnExists(connection, "customers", "meal_portal"))) {
+    await connection.query("ALTER TABLE customers ADD COLUMN meal_portal TINYINT NOT NULL DEFAULT 0");
+  }
+}
+
 async function applySimplePortal(connection) {
+  await applyActiveCustomerList(connection);
   const [tables] = await connection.query("SHOW TABLES LIKE 'meal_subscriptions'");
   if (!tables.length) throw new Error("Apply the subscription migration before the simplified portal migration.");
   const columns = [
@@ -58,4 +65,4 @@ async function applySimplePortal(connection) {
   );
 }
 
-module.exports = { applySimplePortal };
+module.exports = { applySimplePortal, applyActiveCustomerList };
