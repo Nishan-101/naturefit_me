@@ -359,94 +359,14 @@
   }
 
   function initAdmin() {
-    const form = document.getElementById("adminLogin");
-    if (!form) return;
+    const loginCard = document.getElementById("adminLogin");
+    const form = document.getElementById("staffForm");
+    if (!loginCard || !form) return;
     const status = document.getElementById("adminStatus");
     const board = document.getElementById("adminBoard");
 
-    function inquiryRows(items) {
-      const body = document.getElementById("inquiryRows");
-      if (!items.length) {
-        body.innerHTML = "<tr><td colspan=\"6\">No meal-plan inquiries yet.</td></tr>";
-        return;
-      }
-      body.innerHTML = items
-        .map(
-          (item) => `<tr>
-            <td>${escapeHtml(item.customerName || "—")}<br><span>${escapeHtml(item.customerPhone || "")}</span><br><span>${escapeHtml(item.customerEmail || "")}</span><br>${contactActions(item.customerEmail, item.customerPhone)}</td>
-            <td>${escapeHtml(item.planName)}<br><span>${escapeHtml(item.durationDays)} days</span></td>
-            <td>${escapeHtml(item.mealLabels.join(", "))}<br><span>${escapeHtml(item.dayLabels.join(", "))}</span></td>
-            <td>${escapeHtml(item.notes || "—")}</td>
-            <td>${item.emailSent ? "Sent" : `<button type="button" class="btn btn-outline btn-small" data-admin-resend="${escapeHtml(item.id)}">Retry</button>`}</td>
-            <td>
-              <label class="sr-only" for="status-${item.id}">Status for inquiry ${item.id}</label>
-              <select id="status-${item.id}" data-inquiry="${item.id}">
-                ${["new", "reviewing", "confirmed", "closed"]
-                  .map((statusName) => `<option ${statusName === item.status ? "selected" : ""}>${statusName}</option>`)
-                  .join("")}
-              </select>
-            </td>
-          </tr>`
-        )
-        .join("");
-      body.querySelectorAll("select").forEach((select) => {
-        select.addEventListener("change", async () => {
-          try {
-            await api(`/api/admin/inquiries/${select.dataset.inquiry}`, {
-              method: "PATCH",
-              body: { status: select.value },
-            });
-            setStatus(status, "Inquiry updated.", "success");
-          } catch (error) {
-            setStatus(status, error.message, "error");
-          }
-        });
-      });
-      body.querySelectorAll("[data-admin-resend]").forEach((button) => {
-        button.addEventListener("click", async () => {
-          button.disabled = true;
-          try {
-            const result = await api(`/api/admin/inquiries/${button.dataset.adminResend}/resend`, {
-              method: "POST",
-              body: {},
-            });
-            setStatus(status, result.message, result.emailSent ? "success" : "error");
-            await loadBoard();
-          } catch (error) {
-            setStatus(status, error.message, "error");
-            button.disabled = false;
-          }
-        });
-      });
-    }
-
-    function customerRows(items) {
-      const body = document.getElementById("customerRows");
-      if (!items.length) {
-        body.innerHTML = "<tr><td colspan=\"5\">No customers yet.</td></tr>";
-        return;
-      }
-      body.innerHTML = items
-        .map((item) => {
-          const profile = item.profile;
-          const allergies = profile?.allergies?.length ? profile.allergies.join(", ") : "Not provided";
-          const flagged = profile?.allergies?.some((allergy) => allergy !== "No known food allergies");
-          return `<tr>
-            <td>${escapeHtml(item.fullName || "—")}<br><span>${escapeHtml(item.phone)}</span><br><span>${escapeHtml(item.email || "")}</span><br>${contactActions(item.email, item.phone)}</td>
-            <td>${profile ? `${escapeHtml(profile.primaryGoal || "—")} · ${escapeHtml(profile.activityLevel || "")}` : "Profile not finished"}</td>
-            <td>${profile ? `${escapeHtml(profile.age || "—")} yrs · ${escapeHtml(profile.heightCm || "—")} cm · ${escapeHtml(profile.weightKg || "—")} kg` : "—"}</td>
-            <td class="${flagged ? "allergy-flag" : ""}">${escapeHtml(allergies)}${profile?.allergyOther ? ` (${escapeHtml(profile.allergyOther)})` : ""}<br><span>${escapeHtml(profile?.diet || "")} ${escapeHtml(profile?.dislikes || "")}</span></td>
-            <td>${profile?.completed ? "Complete" : "Incomplete"}</td>
-          </tr>`;
-        })
-        .join("");
-    }
-
     async function loadBoard() {
-      const [people, plans] = await Promise.all([api("/api/admin/customers"), api("/api/admin/inquiries")]);
-      customerRows(people.customers);
-      inquiryRows(plans.inquiries);
-      form.hidden = true;
+      loginCard.hidden = true;
       board.hidden = false;
       document.dispatchEvent(new Event("naturefit-admin-ready"));
     }

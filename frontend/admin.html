@@ -9,22 +9,26 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=14">
 <style>
+  body[data-page="admin"] .app-main{padding:96px 16px 48px;}
+  body[data-page="admin"] .staff-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;}
+  body[data-page="admin"] .staff-nav button[aria-current="true"]{background:#1B4332;color:#fff;}
+  body[data-page="admin"] .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  body[data-page="admin"] .stat{border:1px solid #e6ebe7;border-radius:16px;padding:14px;background:#fbfcfa;}
+  body[data-page="admin"] .stat strong{display:block;font-size:1.4rem;color:#1B4332;}
   body[data-page="admin"] .sub-grid{display:grid;grid-template-columns:1fr;gap:12px;}
   body[data-page="admin"] .weekday-grid{display:flex;flex-wrap:wrap;gap:8px;}
   body[data-page="admin"] .weekday-grid label{display:flex;gap:6px;align-items:center;font-weight:700;}
-  body[data-page="admin"] .weekday-grid input{width:auto;margin:0;}
-  body[data-page="admin"] .sub-results{display:flex;flex-direction:column;gap:8px;margin:8px 0 14px;}
-  body[data-page="admin"] .sub-results button{text-align:left;}
-  body[data-page="admin"] .kitchen-table{width:100%;border-collapse:collapse;margin:8px 0 16px;}
-  body[data-page="admin"] .kitchen-table th,body[data-page="admin"] .kitchen-table td{border-bottom:1px solid #e6ebe7;padding:8px 6px;text-align:left;vertical-align:top;}
-  body[data-page="admin"] .kitchen-warning{color:#9a3412;font-weight:700;}
-  body[data-page="admin"] .sheet-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px;}
+  body[data-page="admin"] .list{display:flex;flex-direction:column;gap:10px;}
+  body[data-page="admin"] .person,body[data-page="admin"] .sheet-row{border:1px solid #e6ebe7;border-radius:16px;padding:12px;background:#fff;}
+  body[data-page="admin"] .row-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  body[data-page="admin"] table{width:100%;border-collapse:collapse;}
+  body[data-page="admin"] th,body[data-page="admin"] td{border-bottom:1px solid #e6ebe7;padding:8px 6px;text-align:left;vertical-align:top;}
   @media(min-width:760px){
+    body[data-page="admin"] .stat-grid{grid-template-columns:repeat(4,1fr);}
     body[data-page="admin"] .sub-grid{grid-template-columns:1fr 1fr;}
   }
   @media print{
     body[data-page="admin"] header,body[data-page="admin"] form,body[data-page="admin"] .no-print{display:none !important;}
-    body[data-page="admin"] .app-card{box-shadow:none;border:0;}
   }
 </style>
 </head>
@@ -40,8 +44,8 @@
   <p class="app-status" id="adminStatus" role="status"></p>
   <section class="app-card" id="adminLogin">
     <p class="ps-kicker">Staff</p>
-    <h1>Kitchen dashboard</h1>
-    <p class="app-lead">Every inquiry is also emailed to naturefitdxb@gmail.com. Reply to that email, or use Email and Call here, to reach the customer. Confirm allergen suitability before a plan starts.</p>
+    <h1>Nature Fit desk</h1>
+    <p class="app-lead">Sign in with the staff password. Payments stay manual. This page does not charge a card.</p>
     <form id="staffForm">
       <div class="form-group">
         <label for="adminPassword">Staff password</label>
@@ -51,263 +55,112 @@
     </form>
   </section>
   <section id="adminBoard" hidden>
-    <section class="app-card">
+    <nav class="staff-nav no-print" aria-label="Staff sections">
+      <button type="button" class="btn btn-outline" data-screen="dashboard" aria-current="true">Dashboard</button>
+      <button type="button" class="btn btn-outline" data-screen="customers">Customers</button>
+      <button type="button" class="btn btn-outline" data-screen="plans">Meal Plans</button>
+      <button type="button" class="btn btn-outline" data-screen="deliveries">Deliveries</button>
+      <button type="button" class="btn btn-outline" data-screen="payments">Payments</button>
+    </nav>
+    <section class="app-card" id="screen-dashboard">
+      <h2>Today</h2>
+      <div class="stat-grid" id="stats"></div>
+      <h3>Upcoming completions</h3>
+      <div id="completions"></div>
+    </section>
+    <section class="app-card" id="screen-customers" hidden>
       <h2>Customers</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Customer</th><th>Goal</th><th>Body</th><th>Allergies and diet</th><th>Profile</th></tr></thead>
-          <tbody id="customerRows"></tbody>
-        </table>
-      </div>
-    </section>
-    <section class="app-card">
-      <h2>Meal-plan inquiries</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Customer</th><th>Plan</th><th>Meals and days</th><th>Notes</th><th>Email</th><th>Status</th></tr></thead>
-          <tbody id="inquiryRows"></tbody>
-        </table>
-      </div>
-    </section>
-    <section class="app-card" id="subscriptionCard">
-      <h2>Subscriptions</h2>
-      <p class="field-note">Record the agreed price and payments here. Nature Fit activates a plan only after the full payment is confirmed. This page does not charge a card.</p>
-      <form id="subscriptionSearch">
-        <div class="form-group">
-          <label for="subSearch">Find a customer</label>
-          <input id="subSearch" type="search" placeholder="Name, phone, or email" autocomplete="off">
+      <form id="customerSearch" class="no-print">
+        <div class="form-group"><label for="customerQuery">Search</label><input id="customerQuery" type="search" placeholder="Name, phone, or email"></div>
+        <div class="form-group"><label for="customerStatus">Plan status</label>
+          <select id="customerStatus">
+            <option value="">All</option>
+            <option value="active">Active</option>
+            <option value="paused">Paused</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="pending">Pending</option>
+            <option value="none">No open plan</option>
+          </select>
         </div>
-        <button type="submit" class="btn btn-outline">Search</button>
+        <button class="btn btn-outline" type="submit">Search</button>
       </form>
-      <div class="sub-results" id="subResults"></div>
-      <p id="subSelected" class="field-note"></p>
-      <form id="subscriptionForm">
+      <form id="customerForm" class="no-print">
+        <input type="hidden" id="customerId">
         <div class="sub-grid">
-          <div class="form-group">
-            <label for="subPlan">Meal plan</label>
-            <select id="subPlan">
-              <option value="fat-loss">Fat Loss</option>
-              <option value="balanced">Balanced Diet</option>
-              <option value="lifestyle">Healthy Lifestyle</option>
-              <option value="muscle-gain">Muscle Gain</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="subMeals">Meals per delivery day</label>
-            <select id="subMeals">
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3" selected>3</option>
-              <option value="4">4</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="subDays">Delivery days</label>
-            <input id="subDays" type="number" min="1" max="366" value="20" required>
-          </div>
-          <div class="form-group">
-            <label for="subTotal">Meal total <span>(optional, for a shorter last delivery)</span></label>
-            <input id="subTotal" type="number" min="1" max="1464" placeholder="Leave blank to use days × meals">
-          </div>
-          <div class="form-group">
-            <label for="subStart">Start date</label>
-            <input id="subStart" type="date" required>
-          </div>
-          <div class="form-group">
-            <label for="subPrice">Agreed price (AED)</label>
-            <input id="subPrice" type="number" min="0.01" step="0.01" required>
-          </div>
+          <div class="form-group"><label for="customerName">Name</label><input id="customerName" required></div>
+          <div class="form-group"><label for="customerPhone">UAE phone</label><input id="customerPhone" inputmode="tel" placeholder="50 123 4567" required></div>
+          <div class="form-group"><label for="customerEmail">Email</label><input id="customerEmail" type="email"></div>
+          <div class="form-group"><label for="customerAddress">Delivery address</label><input id="customerAddress"></div>
+          <div class="form-group"><label for="customerAllergies">Allergies</label><input id="customerAllergies"></div>
+          <div class="form-group"><label for="customerDiet">Dietary requirements</label><input id="customerDiet"></div>
+          <div class="form-group"><label for="customerInstructions">Special instructions</label><input id="customerInstructions"></div>
+          <div class="form-group"><label for="customerPassword">Portal password</label><input id="customerPassword" type="password" minlength="10" autocomplete="new-password" placeholder="At least 10 characters"></div>
         </div>
-        <fieldset class="choice-set">
+        <button class="ps-btn" type="submit">Save customer</button>
+      </form>
+      <div class="list" id="customerList"></div>
+    </section>
+    <section class="app-card" id="screen-plans" hidden>
+      <h2>Meal plans</h2>
+      <form id="planForm" class="no-print">
+        <input type="hidden" id="planId">
+        <input type="hidden" id="renewFrom">
+        <div class="sub-grid">
+          <div class="form-group"><label for="planCustomer">Customer id</label><input id="planCustomer" type="number" min="1" required></div>
+          <div class="form-group"><label for="planName">Plan type</label><input id="planName" required placeholder="Fat Loss"></div>
+          <div class="form-group"><label for="planStart">Starting date</label><input id="planStart" type="date" required></div>
+          <div class="form-group"><label for="planMeals">Purchased meals</label><input id="planMeals" type="number" min="1" value="20" required></div>
+          <div class="form-group"><label for="planPerDay">Meals per delivery</label><input id="planPerDay" type="number" min="1" max="6" value="2" required></div>
+          <div class="form-group"><label for="planPrice">Original price AED</label><input id="planPrice" inputmode="decimal" required></div>
+          <div class="form-group"><label for="planDiscount">Discount AED</label><input id="planDiscount" inputmode="decimal" value="0"></div>
+          <div class="form-group"><label for="planTime">Delivery time</label><input id="planTime" placeholder="12:00–14:00"></div>
+          <div class="form-group"><label for="planAddress">Delivery address</label><input id="planAddress"></div>
+          <div class="form-group"><label for="planNotes">Internal notes</label><input id="planNotes"></div>
+        </div>
+        <fieldset class="weekday-grid">
           <legend>Delivery weekdays</legend>
-          <div class="weekday-grid">
-            <label><input type="checkbox" name="weekday" value="mon"> Monday</label>
-            <label><input type="checkbox" name="weekday" value="tue"> Tuesday</label>
-            <label><input type="checkbox" name="weekday" value="wed"> Wednesday</label>
-            <label><input type="checkbox" name="weekday" value="thu"> Thursday</label>
-            <label><input type="checkbox" name="weekday" value="fri"> Friday</label>
-            <label><input type="checkbox" name="weekday" value="sat"> Saturday</label>
-            <label><input type="checkbox" name="weekday" value="sun"> Sunday</label>
-          </div>
+          <label><input type="checkbox" name="weekday" value="mon"> Mon</label>
+          <label><input type="checkbox" name="weekday" value="tue"> Tue</label>
+          <label><input type="checkbox" name="weekday" value="wed" checked> Wed</label>
+          <label><input type="checkbox" name="weekday" value="thu"> Thu</label>
+          <label><input type="checkbox" name="weekday" value="fri" checked> Fri</label>
+          <label><input type="checkbox" name="weekday" value="sat"> Sat</label>
+          <label><input type="checkbox" name="weekday" value="sun"> Sun</label>
         </fieldset>
-        <h3>First payment, if any</h3>
-        <div class="sub-grid">
-          <div class="form-group">
-            <label for="payAmount">Amount (AED)</label>
-            <input id="payAmount" type="number" min="0" step="0.01" placeholder="Leave blank if nothing was received">
-          </div>
-          <div class="form-group">
-            <label for="payDate">Payment date</label>
-            <input id="payDate" type="date">
-          </div>
-          <div class="form-group">
-            <label for="payMethod">Method</label>
-            <select id="payMethod">
-              <option value="cash">Cash</option>
-              <option value="bank-transfer">Bank transfer</option>
-              <option value="card-in-person">Card in person</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="payStatus">Payment status</label>
-            <select id="payStatus">
-              <option value="pending">Pending</option>
-              <option value="partial">Partially paid</option>
-              <option value="paid">Fully paid</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="payReference">Reference</label>
-            <input id="payReference" type="text" maxlength="80">
-          </div>
-          <div class="form-group">
-            <label for="payNotes">Notes</label>
-            <input id="payNotes" type="text" maxlength="500">
-          </div>
-        </div>
-        <button type="submit" class="ps-btn">Create subscription</button>
+        <button class="ps-btn" type="submit">Save meal plan</button>
       </form>
-      <div id="subHistory"></div>
+      <div class="list" id="planList"></div>
     </section>
-    <section class="app-card" id="operationsCard">
-      <h2>Pauses, addresses, and the Dubai deadline</h2>
-      <p class="field-note">The deadline is the Dubai time on the day before a delivery. Changes after that time wait here for approval. Payments stay manual.</p>
-      <form id="deadlineForm">
-        <div class="form-group">
-          <label for="deadlineTime">Change deadline, Dubai time</label>
-          <input id="deadlineTime" type="time" value="18:00" required>
-        </div>
-        <button type="submit" class="btn btn-outline">Save deadline</button>
-      </form>
-      <h3>Paused customers and upcoming vacations</h3>
-      <div id="pauseBoard"></div>
-      <h3>Delivery address changes</h3>
-      <div id="addressBoard"></div>
-    </section>
-    <section class="app-card" id="kitchenCard">
-      <h2>Kitchen preparation</h2>
-      <p class="field-note">Today and tomorrow follow Dubai time. Published dishes are counted. A missing dish stays missing. Vacation days, cancelled deliveries, and confirmed deliveries are left out of the totals. Preparation does not deduct meals.</p>
-      <form id="kitchenForm" class="no-print">
-        <div class="sub-grid">
-          <div class="form-group"><label for="kitchenDate">Preparation date</label><input id="kitchenDate" type="date" required></div>
-        </div>
-        <div class="sheet-actions">
-          <button type="submit" class="btn btn-outline">Show day</button>
-          <button type="button" class="btn btn-outline" id="kitchenToday">Today</button>
-          <button type="button" class="btn btn-outline" id="kitchenTomorrow">Tomorrow</button>
-          <button type="button" class="btn btn-outline" id="kitchenPrint">Print sheet</button>
-          <a class="btn btn-outline" id="kitchenCsv" href="/api/admin/kitchen.csv">Download CSV</a>
-        </div>
-      </form>
-      <div id="kitchenSheet"></div>
-    </section>
-    <section class="app-card" id="deliveryCard">
-      <h2>Delivery run</h2>
-      <p class="field-note">Addresses and phone numbers stay on this staff page. Map links open only when the customer pasted one. WhatsApp opens a chat. Nature Fit does not send messages automatically.</p>
-      <form id="deliveryForm" class="no-print">
-        <div class="sub-grid">
-          <div class="form-group"><label for="deliveryDate">Delivery date</label><input id="deliveryDate" type="date" required></div>
-          <div class="form-group"><label for="deliveryArea">Area text in the address</label><input id="deliveryArea" type="text" maxlength="80" placeholder="Al Safa"></div>
-          <div class="form-group"><label for="deliveryStatusFilter">Status</label>
-            <select id="deliveryStatusFilter">
-              <option value="">All</option>
-              <option value="scheduled">Scheduled</option>
-              <option value="preparing">Preparing</option>
-              <option value="ready">Ready for dispatch</option>
-              <option value="out">Out for delivery</option>
-              <option value="delivered">Delivered</option>
-              <option value="cancelled">Cancelled</option>
-            </select>
-          </div>
-        </div>
-        <div class="sheet-actions">
-          <button type="submit" class="btn btn-outline">Show deliveries</button>
-          <button type="button" class="btn btn-outline" id="deliveryPrint">Print list</button>
-          <a class="btn btn-outline" id="deliveryCsv" href="/api/admin/deliveries.csv">Download CSV</a>
-        </div>
+    <section class="app-card" id="screen-deliveries" hidden>
+      <h2>Deliveries</h2>
+      <form id="deliveryDateForm" class="no-print">
+        <div class="form-group"><label for="deliveryDate">Date</label><input id="deliveryDate" type="date" required></div>
+        <button class="btn btn-outline" type="submit">Show list</button>
+        <button class="btn btn-outline" id="printDeliveries" type="button">Print</button>
       </form>
       <div id="deliverySheet"></div>
     </section>
-    <section class="app-card" id="menuCard">
-      <h2>Weekly menus</h2>
-      <p class="field-note">Dishes come from the existing Nature Fit menu. Nutrition is saved only when a figure is entered. Publishing a menu does not deduct meals or take payment.</p>
-      <form id="dishForm">
+    <section class="app-card" id="screen-payments" hidden>
+      <h2>Payments</h2>
+      <p class="field-note">Record cash, bank transfer, or a card taken in person. Nothing here charges a card.</p>
+      <form id="paymentForm" class="no-print">
         <div class="sub-grid">
-          <div class="form-group"><label for="dishName">Dish name</label><input id="dishName" required></div>
-          <div class="form-group"><label for="dishImage">Image path</label><input id="dishImage" placeholder="images/example.jpg"></div>
-          <div class="form-group"><label for="dishNutrition">Nutrition</label>
-            <select id="dishNutrition"><option value="estimated">Estimated</option><option value="published">Recorded</option><option value="unavailable">Not recorded</option></select>
+          <div class="form-group"><label for="paymentPlan">Meal plan id</label><input id="paymentPlan" type="number" min="1" required></div>
+          <div class="form-group"><label for="paymentAmount">Amount AED</label><input id="paymentAmount" inputmode="decimal" required></div>
+          <div class="form-group"><label for="paymentDate">Date</label><input id="paymentDate" type="date" required></div>
+          <div class="form-group"><label for="paymentMethod">Method</label>
+            <select id="paymentMethod"><option value="cash">Cash</option><option value="bank-transfer">Bank transfer</option><option value="card-in-person">Card in person</option><option value="other">Other</option></select>
           </div>
-          <div class="form-group"><label for="dishCalories">Calories</label><input id="dishCalories" type="number" min="0"></div>
-          <div class="form-group"><label for="dishProtein">Protein (g)</label><input id="dishProtein" type="number" min="0"></div>
-          <div class="form-group"><label for="dishCarbs">Carbohydrates (g)</label><input id="dishCarbs" type="number" min="0"></div>
-          <div class="form-group"><label for="dishFats">Fats (g)</label><input id="dishFats" type="number" min="0"></div>
         </div>
-        <div class="form-group"><label for="dishDescription">Description</label><input id="dishDescription" required></div>
-        <div class="form-group"><label for="dishIngredients">Ingredients</label><input id="dishIngredients"></div>
-        <div class="form-group"><label for="dishAllergens">Allergens</label><input id="dishAllergens"></div>
-        <div class="form-group"><label for="dishAllergenNote">Allergen note</label><input id="dishAllergenNote"></div>
-        <button type="submit" class="btn btn-outline">Save dish</button>
+        <button class="ps-btn" type="submit">Record payment</button>
       </form>
-      <div id="dishList"></div>
-      <form id="weekForm">
-        <div class="form-group"><label for="weekStart">Week starting Monday</label><input id="weekStart" type="date" required></div>
-        <button type="submit" class="btn btn-outline">Open week</button>
-      </form>
-      <p id="menuState" class="field-note"></p>
-      <form id="assignmentForm">
-        <div class="sub-grid">
-          <div class="form-group"><label for="assignDate">Date</label><input id="assignDate" type="date" required></div>
-          <div class="form-group"><label for="assignSlot">Meal</label>
-            <select id="assignSlot"><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner">Dinner</option><option value="fourth">Fourth meal</option></select>
-          </div>
-          <div class="form-group"><label for="assignPlan">Plan</label>
-            <select id="assignPlan"><option value="fat-loss">Fat Loss</option><option value="balanced">Balanced Diet</option><option value="lifestyle">Healthy Lifestyle</option><option value="muscle-gain">Muscle Gain</option></select>
-          </div>
-          <div class="form-group"><label for="assignDish">Dish</label><select id="assignDish"></select></div>
-          <div class="form-group"><label for="assignCustomer">Customer id, if this meal is only for one person</label><input id="assignCustomer" type="number" min="0"></div>
-        </div>
-        <button type="submit" class="btn btn-outline">Assign dish</button>
-      </form>
-      <div id="assignmentList"></div>
-      <form id="copyForm">
-        <div class="sub-grid">
-          <div class="form-group"><label for="copyFrom">Copy from Monday</label><input id="copyFrom" type="date" required></div>
-          <div class="form-group"><label for="copyTo">Copy to Monday</label><input id="copyTo" type="date" required></div>
-        </div>
-        <button type="submit" class="btn btn-outline">Copy week</button>
-      </form>
-      <form id="previewForm">
-        <div class="form-group"><label for="previewCustomer">Preview for customer id</label><input id="previewCustomer" type="number" min="1" required></div>
-        <button type="submit" class="btn btn-outline">Preview</button>
-      </form>
-      <div id="menuPreview"></div>
-      <button type="button" class="ps-btn" id="publishMenu">Publish week</button>
-      <h3>Meal requests</h3>
-      <div id="menuRequests"></div>
-    </section>
-    <section class="app-card" id="renewalCard">
-      <h2>Renewals and reminders</h2>
-      <p class="field-note">Nature Fit contacts the customer, records the agreed price, and records the payment here. Nothing on this page charges a card or starts the next plan by itself.</p>
-      <div id="renewalNotices"></div>
-      <form id="reminderSettings">
-        <div class="sub-grid">
-          <div class="form-group"><label for="reminderMeals">Remind when remaining meals are at or below</label><input id="reminderMeals" type="number" min="1" max="30" required></div>
-          <div class="form-group"><label for="reminderDays">Remind when completion is within this many days</label><input id="reminderDays" type="number" min="1" max="60" required></div>
-        </div>
-        <button type="submit" class="btn btn-outline">Save reminder settings</button>
-      </form>
-      <p class="sheet-actions"><button type="button" class="btn btn-outline" id="sendReminders">Send due reminder emails</button></p>
-      <div id="renewalBoard"></div>
+      <div class="list" id="paymentList"></div>
     </section>
   </section>
 </main>
 <script src="js/analytics.js?v=11"></script>
-<script src="js/platform.js?v=13"></script>
-<script src="js/subscriptions.js?v=2"></script>
-<script src="js/menus.js?v=1"></script>
-<script src="js/kitchen.js?v=2"></script>
-<script src="js/renewals.js?v=1"></script>
+<script src="js/platform.js?v=14"></script>
+<script src="js/staff-portal.js?v=1"></script>
 </body>
 </html>

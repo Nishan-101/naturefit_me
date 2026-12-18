@@ -7,8 +7,16 @@ const subscriptions = require("../controllers/subscriptionController");
 const menus = require("../controllers/menuController");
 const kitchen = require("../controllers/kitchenController");
 const renewals = require("../controllers/renewalController");
+const simple = require("../controllers/simplePlanController");
 
 const router = express.Router();
+
+const subscriptionWrites = limit({
+  name: "subscription-writes",
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  message: { success: false, message: "Too many subscription updates. Please wait a few minutes." },
+});
 
 const loginLimiter = limit({
   name: "staff-login",
@@ -17,19 +25,29 @@ const loginLimiter = limit({
   message: { success: false, message: "Too many staff login attempts. Please wait and try again." },
 });
 
+router.get("/ops/dashboard", requireAdmin, simple.dashboard);
+router.get("/ops/customers", requireAdmin, simple.customers);
+router.post("/ops/customers", requireAdmin, subscriptionWrites, simple.createCustomer);
+router.patch("/ops/customers/:id", requireAdmin, subscriptionWrites, simple.updateCustomer);
+router.delete("/ops/customers/:id", requireAdmin, subscriptionWrites, simple.removeCustomer);
+router.post("/ops/customers/:id/password", requireAdmin, subscriptionWrites, simple.setPassword);
+router.get("/ops/plans", requireAdmin, simple.plans);
+router.post("/ops/plans", requireAdmin, subscriptionWrites, simple.createPlan);
+router.patch("/ops/plans/:id", requireAdmin, subscriptionWrites, simple.updatePlan);
+router.post("/ops/plans/:id/pause", requireAdmin, subscriptionWrites, simple.pausePlan);
+router.post("/ops/plans/:id/resume", requireAdmin, subscriptionWrites, simple.resumePlan);
+router.post("/ops/plans/:id/renew", requireAdmin, subscriptionWrites, simple.renewPlan);
+router.post("/ops/plans/:id/cancel", requireAdmin, subscriptionWrites, simple.cancelPlan);
+router.post("/ops/plans/:id/payments", requireAdmin, subscriptionWrites, simple.pay);
+router.get("/ops/deliveries", requireAdmin, simple.deliveries);
+router.post("/ops/deliveries/:id/status", requireAdmin, subscriptionWrites, simple.changeDelivery);
+
 router.post("/login", loginLimiter, login);
 router.post("/logout", logout);
 router.get("/customers", requireAdmin, listCustomers);
 router.get("/inquiries", requireAdmin, listInquiries);
 router.patch("/inquiries/:id", requireAdmin, setStatus);
 router.post("/inquiries/:id/resend", requireAdmin, resendAdmin);
-
-const subscriptionWrites = limit({
-  name: "subscription-writes",
-  windowMs: 15 * 60 * 1000,
-  max: 40,
-  message: { success: false, message: "Too many subscription updates. Please wait a few minutes." },
-});
 
 router.get("/subscriptions/search", requireAdmin, subscriptions.search);
 router.get("/customers/:customerId/subscriptions", requireAdmin, subscriptions.history);
