@@ -4,9 +4,6 @@ const { requireAdmin } = require("../middleware/requireAuth");
 const { login, logout, listCustomers, listInquiries, setStatus } = require("../controllers/adminController");
 const { resendAdmin } = require("../controllers/inquiryController");
 const subscriptions = require("../controllers/subscriptionController");
-const menus = require("../controllers/menuController");
-const kitchen = require("../controllers/kitchenController");
-const renewals = require("../controllers/renewalController");
 const simple = require("../controllers/simplePlanController");
 
 const router = express.Router();
@@ -66,30 +63,37 @@ router.post("/address-requests/:id/approve", requireAdmin, subscriptionWrites, s
 router.post("/address-requests/:id/reject", requireAdmin, subscriptionWrites, subscriptions.rejectAddress);
 router.get("/delivery-deadline", requireAdmin, subscriptions.getDeadline);
 router.post("/delivery-deadline", requireAdmin, subscriptionWrites, subscriptions.setDeadline);
-router.get("/dishes", requireAdmin, menus.listDishes);
-router.post("/dishes", requireAdmin, subscriptionWrites, menus.saveDish);
-router.patch("/dishes/:id", requireAdmin, subscriptionWrites, menus.saveDish);
-router.post("/dishes/:id/deactivate", requireAdmin, subscriptionWrites, menus.deactivateDish);
-router.get("/menus", requireAdmin, menus.openWeek);
-router.post("/menus/copy", requireAdmin, subscriptionWrites, menus.copyWeek);
-router.post("/menus/:id/assignments", requireAdmin, subscriptionWrites, menus.assign);
-router.post("/menus/:id/publish", requireAdmin, subscriptionWrites, menus.publish);
-router.get("/menus/:id/preview", requireAdmin, menus.preview);
-router.get("/menu-requests", requireAdmin, menus.listRequests);
-router.post("/menu-requests/:id/:decision", requireAdmin, subscriptionWrites, menus.reviewRequest);
-router.get("/kitchen.csv", requireAdmin, kitchen.sheetCsv);
-router.get("/kitchen", requireAdmin, kitchen.sheet);
-router.get("/deliveries.csv", requireAdmin, kitchen.deliveriesCsv);
-router.get("/deliveries", requireAdmin, kitchen.deliveries);
-router.post("/subscriptions/:id/deliveries/:deliveryId/status", requireAdmin, subscriptionWrites, kitchen.setStatus);
-router.post("/subscriptions/:id/deliveries/:deliveryId/note", requireAdmin, subscriptionWrites, kitchen.setNote);
-router.get("/renewals", requireAdmin, renewals.board);
-router.post("/reminder-settings", requireAdmin, subscriptionWrites, renewals.saveSettings);
-router.post("/renewals/reminders/send", requireAdmin, subscriptionWrites, renewals.sendReminders);
-router.post("/renewals/:id/contact", requireAdmin, subscriptionWrites, renewals.markContacted);
-router.post("/renewals/:id/quote", requireAdmin, subscriptionWrites, renewals.quote);
-router.post("/renewals/:id/shift", requireAdmin, subscriptionWrites, renewals.shiftQueued);
-router.post("/renewals/:id/activate", requireAdmin, subscriptionWrites, renewals.activateQueued);
-router.post("/renewals/:id/cancel", requireAdmin, subscriptionWrites, renewals.cancel);
+function retired(req, res) {
+  res.status(410).json({
+    success: false,
+    message: "This section has been removed. Use Dashboard, Customers, Meal Plans, Deliveries, or Payments.",
+  });
+}
+
+router.get("/dishes", requireAdmin, retired);
+router.post("/dishes", requireAdmin, retired);
+router.patch("/dishes/:id", requireAdmin, retired);
+router.post("/dishes/:id/deactivate", requireAdmin, retired);
+router.get("/menus", requireAdmin, retired);
+router.post("/menus/copy", requireAdmin, retired);
+router.post("/menus/:id/assignments", requireAdmin, retired);
+router.post("/menus/:id/publish", requireAdmin, retired);
+router.get("/menus/:id/preview", requireAdmin, retired);
+router.get("/menu-requests", requireAdmin, retired);
+router.post("/menu-requests/:id/:decision", requireAdmin, retired);
+router.get("/kitchen.csv", requireAdmin, retired);
+router.get("/kitchen", requireAdmin, retired);
+router.get("/deliveries.csv", requireAdmin, retired);
+router.get("/deliveries", requireAdmin, retired);
+router.post("/subscriptions/:id/deliveries/:deliveryId/status", requireAdmin, retired);
+router.post("/subscriptions/:id/deliveries/:deliveryId/note", requireAdmin, retired);
+router.get("/renewals", requireAdmin, retired);
+router.post("/reminder-settings", requireAdmin, retired);
+router.post("/renewals/reminders/send", requireAdmin, retired);
+router.post("/renewals/:id/contact", requireAdmin, retired);
+router.post("/renewals/:id/quote", requireAdmin, retired);
+router.post("/renewals/:id/shift", requireAdmin, retired);
+router.post("/renewals/:id/activate", requireAdmin, retired);
+router.post("/renewals/:id/cancel", requireAdmin, retired);
 
 module.exports = router;

@@ -13,6 +13,7 @@ const {
   deliveryChange,
   shiftForPause,
   planInput,
+  planDisplayStatus,
   PAYMENT_METHODS,
 } = require("./simplePlanRules");
 const { parseISODate: parseDate, addDays: add } = require("./subscriptionRules");
@@ -56,7 +57,13 @@ function shapeCustomer(row) {
     instructions: row.delivery_instructions || row.dislikes || "",
     planId: row.plan_id || null,
     planName: row.plan_code || "",
-    planStatus: row.plan_status || "",
+    planStatus: row.plan_id
+      ? planDisplayStatus({
+          status: row.plan_status,
+          remainingMeals: Number(row.plan_total || 0) - Number(row.plan_delivered || 0),
+          upcomingCount: row.plan_upcoming,
+        })
+      : "",
   };
 }
 
@@ -91,7 +98,12 @@ function shapePlan(row, deliveries, payments, { includeNotes, pauses }) {
     id: row.id,
     customerId: row.customer_id,
     planName: row.plan_code,
-    status: row.status,
+    status: planDisplayStatus({
+      status: row.status,
+      remainingMeals: summary.remainingMeals,
+      upcomingCount: summary.remainingDays,
+    }),
+    storedStatus: includeNotes ? row.status : undefined,
     mealsPerDelivery: Number(row.meals_per_delivery),
     purchasedDays: summary.purchasedDays,
     purchasedMeals: summary.purchasedMeals,
@@ -416,6 +428,7 @@ async function dashboard() {
       activePlans: Number(data.plans.activePlans || 0),
       pausedPlans: Number(data.plans.pausedPlans || 0),
       completedPlans: Number(data.plans.completedPlans || 0),
+      expiredPlans: Number(data.plans.expiredPlans || 0),
       todayDeliveries: Number(data.todayRow.deliveries || 0),
       todayMeals: Number(data.todayRow.meals || 0),
       upcomingCompletions: data.completions.map((row) => ({

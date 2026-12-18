@@ -75,6 +75,12 @@ test("customers cannot change their own password, and a staff-issued password st
     const staff = await send(server, "POST", "/api/admin/login", { body: { password: staffPassword } });
     assert.equal(staff.status, 200);
     const staffCookie = cookieFrom(staff.headers);
+    for (const path of ["/api/admin/kitchen", "/api/admin/menus", "/api/admin/renewals", "/api/admin/dishes"]) {
+      const removed = await send(server, "GET", path, { cookie: staffCookie });
+      assert.equal(removed.status, 410);
+    }
+    const reminder = await send(server, "POST", "/api/admin/renewals/reminders/send", { cookie: staffCookie, body: {} });
+    assert.equal(reminder.status, 410);
     const portalBlocked = await send(server, "GET", "/api/portal/me", { cookie: staffCookie });
     assert.equal(portalBlocked.status, 401);
 

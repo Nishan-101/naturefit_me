@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { buildSchedule, counts, paymentSummary, deliveryChange, shiftForPause, planInput, isoDate } = require("../lib/simplePlanRules");
+const { buildSchedule, counts, paymentSummary, deliveryChange, shiftForPause, planInput, isoDate, planDisplayStatus } = require("../lib/simplePlanRules");
 
 test("twenty meals at two per Monday, Wednesday and Friday leave fourteen meals and seven days", () => {
   const schedule = buildSchedule({
@@ -70,6 +70,13 @@ test("payment balances use fils and never treat a partial payment as paid", () =
   assert.equal(summary.paid, "200.00");
   assert.equal(summary.outstanding, "1000.00");
   assert.equal(summary.status, "partial");
+});
+
+test("an unfinished plan with no deliveries left is expired and keeps the unused meals", () => {
+  assert.equal(planDisplayStatus({ status: "active", remainingMeals: 14, upcomingCount: 0 }), "expired");
+  assert.equal(planDisplayStatus({ status: "active", remainingMeals: 14, upcomingCount: 7 }), "active");
+  assert.equal(planDisplayStatus({ status: "completed", remainingMeals: 0, upcomingCount: 0 }), "completed");
+  assert.equal(planDisplayStatus({ status: "paused", remainingMeals: 4, upcomingCount: 2 }), "paused");
 });
 
 test("database date objects stay on the Dubai calendar day", () => {

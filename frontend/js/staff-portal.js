@@ -42,6 +42,7 @@
       ["Active plans", dash.activePlans],
       ["Paused plans", dash.pausedPlans],
       ["Completed plans", dash.completedPlans],
+      ["Expired plans", dash.expiredPlans],
       ["Today's deliveries", dash.todayDeliveries],
       ["Today's meals", dash.todayMeals],
       ["Outstanding AED", dash.outstanding],

@@ -14,6 +14,14 @@ function isoDate(value) {
   return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : "";
 }
 
+function planDisplayStatus({ status, remainingMeals, upcomingCount }) {
+  if (!status) return "";
+  if (status === "cancelled") return "cancelled";
+  if (status === "completed" || Number(remainingMeals) <= 0) return "completed";
+  if (["pending", "active", "paused", "queued"].includes(status) && Number(upcomingCount) === 0) return "expired";
+  return status;
+}
+
 function money(value, { allowZero = false } = {}) {
   if (allowZero && (value === 0 || value === "0" || value === "0.00")) return 0;
   const cents = toCents(value);
@@ -210,4 +218,5 @@ module.exports = {
   deliveryChange,
   shiftForPause,
   planInput,
+  planDisplayStatus,
 };

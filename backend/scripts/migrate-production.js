@@ -18,6 +18,7 @@ const {
   listTables,
   tableCounts,
 } = require("../lib/productionMigration");
+const { applySimplePortal } = require("../config/simplePortalSchema");
 
 function loadEnv(file) {
   const env = {};
@@ -87,6 +88,7 @@ async function main() {
       }
     }
     await applyAll(connection);
+    await applySimplePortal(connection);
     const afterTables = await listTables(connection);
     const after = await tableCounts(connection, beforeTables);
     if (!countsMatch(before, after, beforeTables)) {

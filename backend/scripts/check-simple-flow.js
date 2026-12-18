@@ -330,6 +330,17 @@ async function main() {
     if (renewed.status !== 200 || renewed.json.plan.planName !== "Short week renewed") throw new Error("Renewal did not create a new plan.");
     const history = await send(preview, "GET", `/api/admin/ops/plans?customerId=${omar.json.customer.id}`, { cookie: staffCookie });
     if (history.json.plans.length !== 2) throw new Error("Renewal history is missing the cancelled plan.");
+    for (const delivery of renewed.json.plan.deliveries) {
+      const skipped = await send(preview, "POST", `/api/admin/ops/deliveries/${delivery.id}/status`, {
+        cookie: staffCookie,
+        body: { status: "skipped", reason: "schedule finished early" },
+      });
+      if (skipped.status !== 200) throw new Error("Could not skip a delivery while leaving meals unused.");
+    }
+    const expired = (await send(preview, "GET", `/api/admin/ops/plans?customerId=${omar.json.customer.id}`, { cookie: staffCookie })).json.plans.find((item) => item.id === renewed.json.plan.id);
+    if (expired.status !== "expired" || expired.remainingMeals !== 4) {
+      throw new Error("An unfinished plan with no deliveries left was not marked expired.");
+    }
 
     const page = await send(preview, "GET", "/index.html");
     if (!String(page.json.raw || "").includes("portal.html") || !String(page.json.raw || "").includes("admin.html")) {

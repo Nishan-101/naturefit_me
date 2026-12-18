@@ -34,10 +34,18 @@ async function dashboard(connection, today) {
   const plans = await queryOne(
     connection,
     `SELECT
-       SUM(status = 'active') AS activePlans,
-       SUM(status = 'paused') AS pausedPlans,
-       SUM(status = 'completed') AS completedPlans
-     FROM meal_subscriptions`,
+       SUM(status = 'active' AND (delivered_meals >= total_meals OR upcoming > 0)) AS activePlans,
+       SUM(status = 'paused' AND (delivered_meals >= total_meals OR upcoming > 0)) AS pausedPlans,
+       SUM(status = 'completed' OR (status IN ('pending','active','paused') AND delivered_meals >= total_meals)) AS completedPlans,
+       SUM(status IN ('pending','active','paused') AND delivered_meals < total_meals AND upcoming = 0) AS expiredPlans
+     FROM (
+       SELECT s.status, s.total_meals, s.delivered_meals,
+              EXISTS (
+                SELECT 1 FROM subscription_deliveries d
+                WHERE d.subscription_id = s.id AND d.status IN ('scheduled','pending')
+              ) AS upcoming
+       FROM meal_subscriptions s
+     ) plans`,
     []
   );
   const todayRow = await queryOne(
@@ -71,19 +79,30 @@ async function dashboard(connection, today) {
 
 async function listCustomers(connection, search, status) {
   const like = `%${search}%`;
-  const planStatus = ["active", "paused", "completed", "cancelled", "pending", "none"].includes(status) ? status : "";
+  const planStatus = ["active", "paused", "completed", "cancelled", "pending", "none", "expired"].includes(status) ? status : "";
   const [rows] = await connection.execute(
     `SELECT c.id, c.full_name, c.phone_e164, c.email,
             p.delivery_address, p.delivery_instructions, p.allergies, p.allergy_other, p.diet, p.diet_other, p.dislikes,
-            s.id AS plan_id, s.plan_code, s.status AS plan_status
+            s.id AS plan_id, s.plan_code, s.status AS plan_status, s.total_meals AS plan_total, s.delivered_meals AS plan_delivered,
+            (SELECT COUNT(*) FROM subscription_deliveries d WHERE d.subscription_id = s.id AND d.status IN ('scheduled','pending')) AS plan_upcoming
      FROM customers c
      LEFT JOIN customer_profiles p ON p.customer_id = c.id
      LEFT JOIN meal_subscriptions s ON s.customer_id = c.id AND s.open_slot = 1
      WHERE (? = '' OR c.full_name LIKE ? OR c.phone_e164 LIKE ? OR c.email LIKE ?)
-       AND (? = '' OR (? = 'none' AND s.id IS NULL) OR s.status = ?)
+       AND (
+         ? = ''
+         OR (? = 'none' AND s.id IS NULL)
+         OR (? = 'expired' AND s.status IN ('pending','active','paused') AND s.delivered_meals < s.total_meals
+             AND NOT EXISTS (SELECT 1 FROM subscription_deliveries d WHERE d.subscription_id = s.id AND d.status IN ('scheduled','pending')))
+         OR (? = s.status AND ? NOT IN ('none','expired') AND (
+              s.delivered_meals >= s.total_meals
+              OR EXISTS (SELECT 1 FROM subscription_deliveries d WHERE d.subscription_id = s.id AND d.status IN ('scheduled','pending'))
+              OR s.status IN ('completed','cancelled')
+            ))
+       )
      ORDER BY c.created_at DESC
      LIMIT 200`,
-    [search, like, like, like, planStatus, planStatus, planStatus]
+    [search, like, like, like, planStatus, planStatus, planStatus, planStatus, planStatus]
   );
   return rows;
 }
